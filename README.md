@@ -85,8 +85,9 @@ Before the first edit, the agent states its path in one line (`One-shot` or `Pip
 
 For multi-task project work, pin one **`[ORCH] <Project>`** thread (`dev-pipeline:orchestrator`):
 
-- **Strict context diet:** `[ORCH]` never reads product files, writes code, or runs `codex-challenge.sh`, Docker probes, or `pytest`. It keeps only compact Summary Cards (`SC`, 1–5 lines) and active `task-lead` IDs.
-- **Compact live state table (`orch-state.md`):** stored at `context/orch-state.md` (wrapper workspaces) or `.agents/orch-state.md` (single-repo, ignored via `.git/info/exclude`), hard-capped at **≤60–70 lines** (`Active WAIT/RUN`, `Paused/Queue`, `Last 10 DONE`). Updated in the same turn as task transitions and read instead of a 100 KB `00-index.md` after `/compact` or a server restart.
+- **Pure dispatcher only (strict whitelist):** `[ORCH]` performs **zero substantive work itself** — neither product code nor non-code tasks (no scripts, Google Docs/briefs, direct `browser` or `explorer` spawns, transcript/log parsing, issue drafting, or Docker/SSH/test probes). Every substantive request goes straight to a dedicated `task-lead`, keeping only compact Summary Cards (`SC`, 1–5 lines) and active `task-lead` IDs in context.
+- **Unified live state table (`.agents/orch-state.md`):** always stored at **`.agents/orch-state.md`** at the workspace root (avoids `context/` approval conflicts in wrapper workspaces, and stays untracked via `.git/info/exclude` in single-repo workspaces), hard-capped at **≤60–70 lines** (`Active WAIT/RUN`, `Paused/Queue`, `Last 10 DONE`). Updated in the same turn as task transitions.
+- **Mandatory post-`/compact` reload:** right after `/compact` or a server restart, `[ORCH]`'s first action is re-reading `dev-pipeline:orchestrator` (`SKILL.md`) and `.agents/orch-state.md` (instead of loading a 100 KB `00-index.md` or drifting back into doing tasks directly).
 - **Parallelism & isolation:** max **2–3 concurrent `task-lead`s** (avoids 429 quota stalls). Uses `Workspace: "share"` for single-repo workspaces, `Workspace: "inherit"` + dedicated `git worktree` per sub-repo for wrapper/multi-repo workspaces, and `/swarm` for 3+ cross-branch/service tasks.
 - **Single decision hub:** any `task-lead` pausing at a gate sends `DECISION NEEDED:` + `Plan file:`; `[ORCH]` surfaces a clickable link + native `ask_question` in chat and routes your answer back via `send_message`.
 
@@ -118,8 +119,8 @@ For multi-task project work, pin one **`[ORCH] <Project>`** thread (`dev-pipelin
    - [`scripts/install-alerts-app.sh`](./scripts/install-alerts-app.sh) wraps `terminal-notifier` into `~/Applications/AntigravityAlerts.app` with the Antigravity icon.
 2. **`[ORCH]` context-overload beacon (` 🧹`):**
    - On `PreInvocation` (`invocationNum == 0`), reads the tail of `transcript.jsonl` for `[ORCH]` threads only.
-   - At **`300K`** (and again at **`400K`**) tokens, injects a one-shot reminder instructing `[ORCH]` to refresh `orch-state.md`, append ` 🧹` to its sidebar title via `ConversationService/UpdateConversation`, and remind you to run `/compact`.
-   - Once compacted below **`200K`**, it instructs `[ORCH]` to remove ` 🧹`. Regular feature chats are never nagged.
+   - At **`300K`** (and again at **`400K`**) tokens, injects a one-shot reminder instructing `[ORCH]` to refresh `.agents/orch-state.md`, append ` 🧹` to its sidebar title via `ConversationService/UpdateConversation`, and remind you to run `/compact`.
+   - Once compacted below **`200K`**, it injects a one-shot reminder instructing `[ORCH]` to remove ` 🧹` and reload `dev-pipeline:orchestrator` (`SKILL.md`) + `.agents/orch-state.md`. Regular feature chats are never nagged.
 
 ---
 
@@ -131,9 +132,10 @@ Recommended layout for every non-trivial project — a **wrapper folder above yo
 my-project/                        ← Open THIS folder in Antigravity
   AGENTS.md                        ← Project constitution (stack, tests, git/DB rules)
   TODOS.md                         ← Deferred items (strictly 1 line = 1 item)
+  .agents/
+    orch-state.md                  ← Live [ORCH] state table (≤60–70 lines, outside git)
   context/
     00-index.md                    ← Project map & active links
-    orch-state.md                  ← Live [ORCH] state table (≤60–70 lines)
     sources/                       ← Immutable raw inputs (specs, tickets, transcripts)
     notes/                         ← Code analysis, plans (plans/), review verdicts (reviews/)
     decisions/                     ← Decision log (YYYY-MM-DD-<slug>.md)

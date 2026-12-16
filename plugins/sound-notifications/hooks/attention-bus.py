@@ -351,7 +351,7 @@ def evaluate_context_beacon(
                 log_event("compact_beacon", f"cid={cid[:8]} tokens={tokens} bucket={bucket}")
                 return (
                     f"Контекст оркестратора достиг ~{tok_k}K токенов. Перед завершением этого хода: "
-                    "(1) актуализируй компактную таблицу состояния (context/orch-state.md или .agents/orch-state.md), "
+                    "(1) актуализируй компактную таблицу состояния .agents/orch-state.md, "
                     f"(2) добавь ' {CLEAN_BADGE}' в конец заголовка этого чата через ConversationService/UpdateConversation "
                     "(если ещё не добавлено), (3) в конце ответа напомни пользователю выполнить /compact."
                 )
@@ -359,18 +359,30 @@ def evaluate_context_beacon(
 
     if 0 < tokens < CONTEXT_CLEAR_TOKENS:
         state = load_beacon_state(state_path)
+        prev_state = state.get(cid)
         ann_title = read_annotation_title(cid)
         _has_bell, has_clean = parse_title_badges(ann_title)
-        if has_clean and allow_inject and state.get(cid) != "clear_badge":
-            state[cid] = "clear_badge"
+        if has_clean and allow_inject and prev_state != "post_compact_reload":
+            state[cid] = "post_compact_reload"
             save_beacon_state(state_path, state)
             tok_k = tokens // 1000
             log_event("compact_clear_badge", f"cid={cid[:8]} tokens={tokens}")
             return (
-                f"Контекст оркестратора сжат (~{tok_k}K токенов) — убери ' {CLEAN_BADGE}' "
-                "из конца заголовка этого чата через ConversationService/UpdateConversation."
+                f"Контекст оркестратора сжат (~{tok_k}K токенов): "
+                f"(1) убери ' {CLEAN_BADGE}' из конца заголовка этого чата через ConversationService/UpdateConversation, "
+                "(2) перечитай dev-pipeline:orchestrator (SKILL.md) и .agents/orch-state.md перед следующим действием, "
+                "чтобы оставаться чистым диспетчером."
             )
-        if not has_clean and cid in state:
+        if not has_clean and allow_inject and prev_state in ("300k", "400k", "compact_cmd"):
+            state[cid] = "post_compact_reload"
+            save_beacon_state(state_path, state)
+            tok_k = tokens // 1000
+            log_event("compact_reload", f"cid={cid[:8]} tokens={tokens}")
+            return (
+                f"Контекст оркестратора сжат (~{tok_k}K токенов): перечитай dev-pipeline:orchestrator (SKILL.md) "
+                "и .agents/orch-state.md перед следующим действием, чтобы оставаться чистым диспетчером."
+            )
+        if not has_clean and cid in state and prev_state == "post_compact_reload":
             state.pop(cid, None)
             save_beacon_state(state_path, state)
             log_event("compact_clear", f"cid={cid[:8]} tokens={tokens}")
@@ -712,14 +724,12 @@ def handle_hook(mode: str) -> None:
 
         last_user_in = str(payload.get("lastUserInput") or "").strip()
         if last_user_in.startswith("/compact"):
-            ann_title = read_annotation_title(cid)
-            _has_bell, has_clean = parse_title_badges(ann_title)
-            if not has_clean:
+            title, _project, is_sub = resolve_meta(cid)
+            if not is_sub and ORCH_TITLE_RE.search(title):
                 state_path = beacon_state_path(str(payload.get("artifactDirectoryPath") or ""))
                 state = load_beacon_state(state_path)
-                if cid in state:
-                    state.pop(cid, None)
-                    save_beacon_state(state_path, state)
+                state[cid] = "compact_cmd"
+                save_beacon_state(state_path, state)
             log_event("compact_cmd", f"cid={cid[:8]}")
             emit_hook_out(out_json)
             return

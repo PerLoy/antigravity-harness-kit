@@ -51,9 +51,10 @@ The kit ships **two project templates** (`templates/`), with the first recommend
 my-project/                  ← Open THIS folder in Antigravity
   AGENTS.md                  ← Project constitution: stack, test commands, git/DB rules
   TODOS.md                   ← Deferred work (strictly 1 line = 1 item!)
+  .agents/
+    orch-state.md            ← Live [ORCH] state table (≤60–70 lines, untracked)
   context/
     00-index.md              ← Map of the project: active tasks & links to key docs
-    orch-state.md            ← Live [ORCH] state table (≤60–70 lines)
     sources/                 ← Raw inputs as-is (specs, tickets, transcripts) — never edited
     notes/                   ← Code notes, plans (plans/), review verdicts (reviews/)
     decisions/               ← Decision log: 1 decision = 1 file (YYYY-MM-DD-slug.md)
@@ -106,9 +107,9 @@ For small scripts or solo pet projects, everything lives inside one git repo: `A
 - **Check for harness updates (`dev-pipeline:stack-update`):**
   > `Update the stack (stack-update).`
 
-- **Run the thin Project Orchestrator (dispatches `task-lead`s and keeps `orch-state.md`):**
+- **Run the thin Project Orchestrator (pure dispatcher: routes every task to `task-lead` and keeps `.agents/orch-state.md`):**
   > `Switch to Project Orchestrator mode (dev-pipeline:orchestrator) — coordinate this project's tasks from here.`
-  *(When an `[ORCH]` thread reaches `~300K` tokens, the agent automatically appends ` 🧹` to the chat title, refreshes `orch-state.md`, and reminds you to run `/compact`; after compacting, it removes ` 🧹`.)*
+  *(When an `[ORCH]` thread reaches `~300K` tokens, the agent appends ` 🧹` to the chat title, refreshes `.agents/orch-state.md`, and reminds you to run `/compact`; after compacting, it removes ` 🧹` and reloads `orchestrator` + `.agents/orch-state.md`.)*
 
 - **macOS attention banners (`sound-notifications`):**
   When a main chat pauses for your answer, waits on `Proceed`, or finishes/errors out, a sound plays and a clickable macOS side banner appears with the project name and prompt (clicking it focuses Antigravity; replying dismisses the previous banner).
