@@ -1,0 +1,11 @@
+{
+  "name": "project-kit",
+  "displayName": "Project Context & Setup Kit",
+  "version": "1.0.0",
+  "description": "Интерактивная настройка проектов в Antigravity (головная папка контекста над 1..N репо или одиночный репозиторий), гигиена контекста (00-index, неизменяемые sources, .prev.md + trash, факты vs гипотезы) и скилл живого текста для сообщений коллегам.",
+  "suggestedPrompts": [
+    "Настрой этот проект по шаблону контекста (project-init)",
+    "Помоги оформить новое решение в context/decisions/",
+    "Сделай этот текст для коллеги/PR живее (live-text)"
+  ]
+}

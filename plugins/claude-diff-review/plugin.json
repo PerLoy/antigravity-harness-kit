@@ -1,0 +1,11 @@
+{
+  "name": "claude-diff-review",
+  "displayName": "Claude Review (Diff & Plan)",
+  "version": "1.1.0",
+  "description": "Adds parallel Claude (Antigravity built-in Opus) diff review on enabled projects and interactively offers Claude plan review (--with-claude) at stage 3. Disable in Customizations to return both plan review and diff review to Codex-only.",
+  "suggestedPrompts": [
+    "Run a dual Codex + Claude diff review on the current branch",
+    "Check whether Claude Review is enabled for this project",
+    "Explain how to toggle Claude Review (Diff & Plan) off"
+  ]
+}

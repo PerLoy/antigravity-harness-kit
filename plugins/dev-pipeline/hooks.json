@@ -1,0 +1,11 @@
+{
+  "stack-update-check": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./hooks/stack-update-check.sh",
+        "timeout": 10
+      }
+    ]
+  }
+}

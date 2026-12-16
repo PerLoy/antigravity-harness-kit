@@ -1,0 +1,40 @@
+{
+  "sound-notifications": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "./hooks/notify-sound.sh clear",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "ask_question",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/notify-sound.sh ask",
+            "timeout": 8
+          }
+        ]
+      },
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/notify-sound.sh artifact",
+            "timeout": 8
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./hooks/notify-sound.sh stop",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "sound-notifications",
+  "displayName": "Attention & Sound Notifications",
+  "version": "2.2.0",
+  "description": "Native macOS side banners (terminal-notifier), sounds, and [ORCH] 🧹 context-compact beacon for Antigravity chats."
+}

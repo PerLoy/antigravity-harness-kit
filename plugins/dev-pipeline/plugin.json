@@ -1,0 +1,12 @@
+{
+  "name": "dev-pipeline",
+  "displayName": "Dev Pipeline",
+  "version": "1.2.0",
+  "description": "Six-stage feature workflow with parallel Codex + Claude plan review, thin native Project Orchestrator mode (task-lead + DECISION NEEDED routing), hybrid subagent and Swarm orchestration, mandatory Codex cross-review gate, and strict engineering principles.",
+  "suggestedPrompts": [
+    "Start thin Project Orchestrator mode (dev-pipeline:orchestrator) for this workspace",
+    "Discuss and plan a new feature using the dev-pipeline workflow",
+    "Run a parallel multi-agent fan-out for independent modules",
+    "Check for upstream updates in TurboKach/claude-code-setup"
+  ]
+}
