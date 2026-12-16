@@ -13,7 +13,7 @@ In ad-hoc vibe coding, a long thread fills up with raw file dumps, command logs,
 - **Pipeline over improvisation:** discuss → plan artifact → independent plan review → explicit `Proceed` gate → step-by-step execution in fresh subagents → whole-range diff review → `git push` only after your explicit approval.
 - **No bloated "god sessions":** inside a pipeline or `[ORCH]` thread, the master never reads source files directly or writes product code — exploration, edits, fixes, and review triage run in dedicated subagents.
 - **Thin Project Orchestrator & instant recovery:** `[ORCH]` keeps a compact live state table (`orch-state.md`, ≤60–70 lines), caps parallelism at 2–3 concurrent `task-lead`s, and flashes a ` 🧹` sidebar beacon at 300K tokens.
-- **Works with or without Codex CLI:** if you have `codex`, it runs independent cross-reviews; if not, the interactive setup automatically configures Antigravity's built-in fallback reviewers (`plan-reviewer` / `team-reviewer`).
+- **Works with or without Codex CLI:** Antigravity (`step-executor`) is the default executor out of the box (no Codex subscription required for coding). If you have `codex`, it runs independent cross-reviews — and if you also have a high-quota Codex subscription, you can optionally enable Hybrid Codex execution (`codex-executor`) during setup; if not, setup configures Antigravity's built-in fallback reviewers (`plan-reviewer` / `team-reviewer`).
 
 ---
 
@@ -35,7 +35,7 @@ In ad-hoc vibe coding, a long thread fills up with raw file dumps, command logs,
 | `task-lead` | `inherit` | Autonomous per-task lead under `[ORCH]`: runs `explorer` → plan → `plan-review.sh`, returns `DECISION NEEDED:` with `Plan file:` and ≤4 questions, routes coding to `step-executor` or `codex-executor`, runs mirror cross-review, and reports a compact `SC [DONE]`. |
 | `explorer` | `flash` | Read-only codebase search for files, symbols, call sites, and facts before planning. |
 | `step-executor` | `inherit` *(or `pro`)* | Implements one sequential step of an approved plan directly on the session branch (and any `one-shot` touching > 3 product files). |
-| `codex-executor` | `flash` | Thin launcher that delegates backend & frontend coding (`gpt-6.3-astra` at `medium` routine / `high` complex, or `gpt-6.2-sol`) to headless OpenAI Codex CLI (`codex-exec.sh`) inside the target repo/worktree while spending zero flagship Antigravity quota. |
+| `codex-executor` | `flash` | *(Optional)* Thin launcher used only when opted into Hybrid mode or requested explicitly: delegates coding (`gpt-6.3-astra` at `medium` routine / `high` complex, or `gpt-6.2-sol`) to headless OpenAI Codex CLI (`codex-exec.sh`) inside the target repo/worktree. |
 | `team-executor` | `inherit` *(or `pro`)* | Implements one independent unit of a parallel fan-out in an isolated workspace (`Workspace: "share"`). |
 | `fixer` | `inherit` *(or `pro`)* | Fixes one review round's findings (`P0`/`P1` plus adjacent `P2`s) test-first (red → green). Escalates to `pro` when a bug mechanism survives a prior fix round. |
 | `plan-triage` | `flash` | Reads raw `plan-review.sh` output (Codex and optional Claude), verifies against the plan & code, and returns a ≤2,500-char summary. |
@@ -104,9 +104,9 @@ For multi-task project work, pin one **`[ORCH] <Project>`** thread (`dev-pipelin
 | `inherit` | `task-lead`, `step-executor`, `team-executor`, `fixer`, `plan-reviewer`, `team-reviewer` *(mirror mode)* | Inherits the parent chat's model (e.g., Gemini 4 Neon / Orchestrator). |
 | `pro` | `team-reviewer` *(`agent-teams` / fallback)*, plus escalated `fixer` / complex plan steps | Elevated tier for adversarial diff reviews or stubborn recurring bugs. |
 
-- **Hybrid execution + Mirror Cross-Review:** `codex-exec.sh` (`codex-executor`, defaulting to `gpt-6.3-astra` at `medium` for routine backend/frontend coding and `high` for complex debugging/migrations/refactors) and `codex-challenge.sh` / `plan-review.sh` (`high` for adversarial review) auto-detect the newest Codex CLI on the machine (preferring `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex` `0.178+` when present). Antigravity (`Gemini 4 Neon`) owns `[ORCH]`, long-context reasoning, planning, `browser` UI verification, and mirror cross-review (`team-reviewer` on `inherit`) of Codex-authored code; Codex reviews Antigravity-authored code.
+- **Option 1 — Antigravity-native (Default):** Antigravity (`Gemini 4 Neon` / `step-executor` / `team-executor`) runs orchestration and code execution (no high-quota Codex subscription required). Codex CLI (`plan-review.sh` / `codex-challenge.sh`, `high` for adversarial review) runs cross-reviews when installed, or built-in `plan-reviewer` / `team-reviewer` runs when Codex is absent.
+- **Option 2 — Optional Hybrid Codex Execution (`codex-executor`):** opt-in during setup (or requested per task) for users with a high-quota OpenAI Codex subscription. `codex-exec.sh` defaults to `gpt-6.3-astra` at `medium` for routine backend/frontend coding and `high` for complex debugging/migrations/refactors (auto-detecting `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex` `0.178+` when present). Antigravity keeps `[ORCH]`, long-context reasoning, planning, `browser` UI verification, and mirror cross-review (`team-reviewer` on `inherit`) of Codex-authored code.
 - **Optional Claude Opus (`claude-diff-review`):** pairs built-in Antigravity Claude Opus with Codex on opted-in projects (`project-toggle.sh enable /path/to/project`) or `--with-claude`.
-- **No Codex CLI?** The setup wizard switches `dev-pipeline` to Antigravity's built-in fallback (`plan-reviewer` + `team-reviewer`) automatically.
 
 ---
 
@@ -181,7 +181,7 @@ When updates are available, Antigravity notifies you at session start; ask it to
 
 1. Clones `PerLoy/antigravity-harness-kit` into a scratchpad and summarizes changes across plugins, templates, and scripts.
 2. Asks your approval before writing anything to `~/.gemini/config/plugins/`.
-3. Syncs approved updates while **preserving** your chosen language in `AGENTS.md`, Codex vs fallback mode, `claude-diff-review/projects.json` allowlist, and sound paths.
+3. Syncs approved updates while **preserving** your chosen language in `AGENTS.md`, executor routing preference (Antigravity default vs optional Hybrid Codex), Codex vs fallback mode, `claude-diff-review/projects.json` allowlist, and sound paths.
 
 Opt out anytime with:
 

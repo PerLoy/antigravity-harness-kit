@@ -8,7 +8,7 @@ This kit turns Google Antigravity into a structured engineering environment: pla
 
 ### What's Inside
 
-- `plugins/dev-pipeline/` — core workflow (`v1.2.0`): engineering principles, hard gates (`git push` only with your explicit approval, plan review, whole-range diff review), thin native Project Orchestrator (`orchestrator` + `task-lead`, max 2–3 concurrent tracks, compact `orch-state.md`), `feature-workflow`, `agent-teams`, and `stack-update` skills, plus 11 specialized subagents.
+- `plugins/dev-pipeline/` — core workflow (`v1.3.0`): engineering principles, hard gates (`git push` only with your explicit approval, plan review, whole-range diff review), thin native Project Orchestrator (`orchestrator` + `task-lead`, max 2–3 concurrent tracks, compact `orch-state.md`), `feature-workflow`, `agent-teams`, and `stack-update` skills, plus 12 specialized subagents (including optional `codex-executor`).
 - `plugins/project-kit/` — interactive project setup (`project-init`), context hygiene rules (`context/00-index.md`, immutable `sources/`, no `rm -rf`, `.prev.md` → `trash/` versioning), and the `live-text` skill for writing natural messages to teammates.
 - `plugins/claude-diff-review/` — optional dual-review plugin pairing built-in Antigravity Claude Opus with Codex.
 - `plugins/sound-notifications/` (`v2.2.0`) — macOS side notifications (`AntigravityAlerts.app` / `terminal-notifier`, click focuses Antigravity), system sounds, and the `[ORCH] 🧹` context-overload beacon (`300K`/`400K` tokens).
@@ -45,9 +45,10 @@ Antigravity will ask a few multiple-choice setup questions and handle the instal
      - `(Recommended) English`
      - `Russian (Русский)`
    - **Do you have OpenAI Codex CLI (`codex`) with an active login/subscription?**
-     - `(Recommended) Check automatically on this machine`
-     - `Yes, Codex CLI is installed and I want to use it`
-     - `No Codex — use Antigravity built-in fallback reviewers only`
+     - `(Recommended) Check automatically on this machine (Antigravity executes code; Codex reviews if available)`
+     - `Codex CLI for cross-review only (Antigravity executes code — standard default)`
+     - `Hybrid mode (optional): Codex CLI for BOTH execution (codex-executor, requires high Codex quota / Pro) and review`
+     - `No Codex — Antigravity-only mode (Antigravity executes + built-in fallback reviewers)`
    - **Which optional modules do you want alongside `dev-pipeline`?** (`is_multi_select: true`)
      - `(Recommended) project-kit — project structure setup, context hygiene, and live-text`
      - `(Recommended) sound-notifications — macOS side banners (AntigravityAlerts.app / terminal-notifier), sounds, and [ORCH] 🧹 beacon`
@@ -63,7 +64,7 @@ Wait for the user's answers before installing anything!
 Run one read-only diagnostic command:
 - Check availability of `git`, `jq`, `python3`, `gtimeout` / `timeout`, `afplay`, and `terminal-notifier` (on macOS).
 - Check whether anything already exists under `~/.gemini/config/plugins/`.
-- If the user chose auto-check or Codex: check `command -v codex` and `codex login status`.
+- If the user chose auto-check, cross-review, or Hybrid mode: check `command -v codex` (as well as `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`) and `codex login status`.
 
 Diagnostic rules:
 - On macOS, `dev-pipeline` bash scripts need `gtimeout` (`coreutils`) and work best with `jq`. If `gtimeout` is missing and the user wants Codex CLI, suggest `brew install coreutils jq` (or install it after their confirmation).
@@ -101,11 +102,14 @@ Edit only the installed copies under `~/.gemini/config/plugins/` (leave `$KIT_DI
    - If `English` was chosen: in `~/.gemini/config/plugins/dev-pipeline/rules/AGENTS.md`, update the `## Language` rule to `Always respond in English (or match the user's language if they write in another language).`, and replace the Russian co-author line in `## Git` with an English equivalent (keeping the `Co-Authored-By` ban intact).
    - If `Russian (Русский)` was chosen: keep `Always respond in Russian, regardless of the language of my message or of the codebase.` as-is.
 
-2. **Review mode (critical when Codex CLI is absent):**
-   - **If Codex CLI is available and authenticated:**
-     - Keep `codex-challenge.sh` + `plan-review.sh` as default.
-     - Note that the scripts default to `gpt-6-luna` (`high`) and can be overridden via `CODEX_REVIEW_MODEL` / `CODEX_REVIEW_EFFORT` in `~/.zshrc` if the user's Codex account uses a different model.
-   - **If Codex CLI is NOT available (Antigravity-only mode):**
+2. **Execution & review mode (Standard Antigravity vs Optional Hybrid Codex):**
+   - **Standard Antigravity execution (default):**
+     - Leave `step-executor` / `team-executor` as default in `~/.gemini/config/plugins/dev-pipeline/agents/task-lead.md`.
+     - If Codex CLI is available and authenticated, keep `codex-challenge.sh` + `plan-review.sh` as default for cross-review (`codex-executor` stays available on demand when explicitly requested).
+     - Note that review scripts default to `gpt-6-luna` (`high`) and can be overridden via `CODEX_REVIEW_MODEL` / `CODEX_REVIEW_EFFORT` in `~/.zshrc` if the user's Codex account uses a different model.
+   - **Optional Hybrid Codex execution (ONLY if the user explicitly picked Hybrid mode AND Codex CLI is authenticated):**
+     - Edit installed `~/.gemini/config/plugins/dev-pipeline/agents/task-lead.md` under `Executor routing` so `codex-executor` (`gpt-6.3-astra`, `--effort medium` routine / `--effort high` complex) is the default code executor, keeping `step-executor` for MCP/IDE/docs steps and Antigravity flagship `team-reviewer` (`Model: "inherit"`) for mirror cross-review of Codex-authored code.
+   - **Antigravity-only mode (Codex CLI unavailable or declined):**
      - Update `~/.gemini/config/plugins/dev-pipeline/rules/AGENTS.md` and `~/.gemini/config/plugins/dev-pipeline/skills/feature-workflow/SKILL.md` so the agent does not waste turns hitting `exit 67`:
        - In `rules/AGENTS.md` (`The plan-review gate`): state that Codex CLI is not used on this machine, so plan review goes straight to `plan-reviewer` (`Model: "inherit"`, read-only) — or paired with Claude if `claude-diff-review` is enabled.
        - In `rules/AGENTS.md` (`The review gate`): state that Codex CLI is not used on this machine, so diff review goes straight to `team-reviewer` (`Model: "pro"`, read-only) over the same commit range, saving its verdict to `<Artifact Directory Path>/scratch/review-round<N>.md`.
@@ -129,7 +133,7 @@ Ask the user to verify three settings in Antigravity's UI (**Settings / Customiz
    - Parse-check every `plugin.json` and `hooks.json` in `~/.gemini/config/plugins/`.
    - Confirm all `.sh` and `.py` scripts have `+x`.
    - Present an honest summary (only reporting what was actually checked):
-     - installed plugins and active review mode (Codex CLI / Built-in Antigravity fallback / Dual with Claude);
+     - installed plugins and active execution & review mode (Standard Antigravity + Codex review / Standard Antigravity-only / Optional Hybrid Codex executor + Antigravity mirror review / Dual with Claude);
      - link to `GUIDE_FOR_BEGINNERS.md` inside `$KIT_DIR`;
      - 3 starter prompts to try first.
 2. Ask via `ask_question`:

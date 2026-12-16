@@ -35,15 +35,20 @@ and review loops inside your own conversation so the Orchestrator stays thin.
      Codex CLI running `gpt-6.3-astra` default or `gpt-6.2-sol`), fixes to `fixer` (`Model: "inherit"`
      or `"pro"` on repeat mechanism; or `codex-executor` for stubborn backend bugs), and spec
      conformance to `spec-reviewer` (`Model: "flash"`).
-   - **Executor routing (Antigravity vs Codex):**
-     - **`codex-executor` (`gpt-6.3-astra`) — DEFAULT for code implementation (both backend and frontend):**
-       pass `--effort medium` for routine coding steps (fast, surgical diffs) and `--effort high`
-       for complex debugging, DB migrations/transactions, or architectural refactors (or
-       `--model gpt-6.2-sol` if requested). Always verify web UI changes afterward with
-       Antigravity's `browser` subagent (`Model: "flash"`).
-     - **`step-executor` (Antigravity):** use for MCP-heavy / IDE-interactive steps (`atlassian`,
-       `grafana`, `gdocs`), workspace docs/deliverables, or whenever Codex CLI is unavailable or
-       quota-limited (or explicitly requested).
+   - **Executor routing (two variants — Antigravity default vs optional Hybrid Codex):**
+     - **Option 1 — Antigravity-native (DEFAULT):** `step-executor` / `team-executor`
+       (`Model: "inherit"`) is the default executor for code implementation (backend and frontend),
+       MCP-heavy / IDE-interactive steps (`atlassian`, `grafana`, `gdocs`), and workspace
+       docs/deliverables — works without a high-quota Codex subscription. Review uses Codex CLI
+       (`codex-challenge.sh`) when installed, or built-in `team-reviewer` fallback.
+     - **Option 2 — Optional Hybrid Codex Execution (`codex-executor`):** opt-in variant for users
+       with a high-quota OpenAI Codex subscription (enabled during `SETUP_FOR_ANTIGRAVITY.md`
+       setup or when the user/prompt explicitly asks to use Codex). When opted in or requested,
+       delegate backend & frontend coding to `codex-executor` (`gpt-6.3-astra`, `--effort medium`
+       routine / `--effort high` complex, or `--model gpt-6.2-sol`), keep MCP-heavy/IDE/docs steps
+       on `step-executor`, verify web UI with Antigravity's `browser` subagent (`Model: "flash"`),
+       and review Codex-authored code with Antigravity flagship (`team-reviewer` with
+       `Model: "inherit"`, Mode B).
    - Run `plan-review.sh` + `plan-triage` (`Model: "flash"`) before presenting a plan (unless the
      spawn prompt explicitly carries delegated approval: `"approve the plan yourself"`).
    - **Golden Rule — Mirror Cross-Review (never review a model family with itself):**

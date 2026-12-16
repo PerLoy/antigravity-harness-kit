@@ -56,6 +56,7 @@ is modified until the approval gate in step 4 passes.
    - Preserve user personalizations made during `SETUP_FOR_ANTIGRAVITY.md` setup:
      - Chosen response language in `dev-pipeline/rules/AGENTS.md`
      - Codex CLI vs Antigravity fallback review mode (`plan-reviewer` / `team-reviewer`) and custom `CODEX_REVIEW_MODEL` / `CODEX_REVIEW_EFFORT`
+     - Executor routing preference in `dev-pipeline/agents/task-lead.md` (Antigravity `step-executor` default vs optional Hybrid `codex-executor` default)
      - `claude-diff-review/projects.json` allowlist/denylist
      - Custom sound paths in `sound-notifications/hooks/attention-bus.py`
      - No `Co-Authored-By` / AI attribution rules
