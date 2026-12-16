@@ -28,7 +28,14 @@ mkdir -p "$(dirname "$out")"
 [ "$base" != "$head" ] || { echo "usage: codex-challenge.sh <base>..<head> [--pin] [--trace] [--out FILE] (base and head resolve to the same commit)" >&2; exit 64; }
 git -C "$repo" merge-base --is-ancestor "$base" "$head" || { echo "base is not an ancestor of head (history rewritten past the feature base?)" >&2; exit 65; }
 to=$(command -v gtimeout || command -v timeout) || { echo "gtimeout missing: brew install coreutils" >&2; exit 67; }
-codex_bin=$(command -v codex) || { echo "codex missing" >&2; exit 67; }   # resolved once, before any cd into the reviewed checkout
+resolve_codex_bin() {
+  if [ -n "${CODEX_BIN:-}" ] && [ -x "$CODEX_BIN" ]; then printf '%s\n' "$CODEX_BIN"; return 0; fi
+  if [ -x "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex" ]; then
+    printf '%s\n' "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"; return 0
+  fi
+  command -v codex 2>/dev/null
+}
+codex_bin=$(resolve_codex_bin) || { echo "codex missing" >&2; exit 67; }   # resolved once, before any cd into the reviewed checkout
 dir=$repo
 if [ "$pin" = 1 ]; then
   command -v pgrep >/dev/null || { echo "pgrep missing" >&2; exit 67; }
@@ -84,7 +91,9 @@ while IFS= read -r name; do
   mcp_off+=(-c "mcp_servers.${name}.enabled=false")
 done < <(printf '%s\n' "$mcp_json" | sed -nE 's/^[[:space:]]*"name":[[:space:]]*"(.*)",?$/\1/p' | sort -u)
 # Defaults match user's preferred Codex review settings (overridable via CODEX_REVIEW_MODEL / CODEX_REVIEW_EFFORT).
-model=${CODEX_REVIEW_MODEL:-gpt-6-luna}
+default_model="gpt-6-luna"
+case "$codex_bin" in *ChatGPT.app*) default_model="gpt-6.3-astra" ;; esac
+model=${CODEX_REVIEW_MODEL:-$default_model}
 effort=${CODEX_REVIEW_EFFORT:-high}
 rc=1
 for attempt in 1 2 3; do

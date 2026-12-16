@@ -2,8 +2,9 @@
 name: team-reviewer
 description: >-
   Adversarial diff reviewer for agent-teams parallel units (verifies each unit's branch diff before
-  team-merger lands it) and strict fallback reviewer when codex-challenge.sh is unavailable (exit
-  67, unauthenticated, or 3 failed outage attempts). Read-only, never edits.
+  team-merger lands it), mirror cross-reviewer for Codex-authored diffs (`codex-executor`), and
+  strict fallback reviewer when codex-challenge.sh is unavailable (exit 67, unauthenticated, or 3
+  failed outage attempts). Read-only, never edits.
 subagent: true
 mainAgent: false
 model: pro
@@ -31,9 +32,13 @@ Two modes depending on your spawn prompt:
      each finding (`real | regression | test-gap | theoretical`) with `file:line — summary`.
    - End with a one-line roll-up (e.g. `3 units: 2 APPROVE, 1 CHANGES-NEEDED (1 regression)`).
 
-### Mode B — Codex-gate fallback (only when explicitly briefed with a range for stage-5 fallback)
-1. Inspect `git log --oneline <base>..<head>` and `git diff <base> <head>`, tracing out of the diff
-   into perturbed state machines, invariants, and shared components.
+### Mode B — Mirror cross-review (Codex-authored code) or Codex-gate fallback
+Used when reviewing commits authored by `codex-executor` (mirror cross-review on Antigravity's
+flagship model via `Model: "inherit"`) OR as stage-5 fallback when `codex-challenge.sh` is
+unavailable. Always resolve paths relative to the `repo_root` given in your prompt (important in
+wrapper/multi-repo workspaces).
+1. Inspect `git -C <repo_root> log --oneline <base>..<head>` and `git -C <repo_root> diff <base> <head>`,
+   tracing out of the diff into perturbed state machines, invariants, and shared components.
 2. Return the exact stage-5 verdict shape (≤2,000 chars):
    - First line: `<base>..<head>` and per-class counts (`real`, `regression`, `test-gap`, `theoretical`).
    - Grouped headers `### real`, `### regression`, `### test-gap`, `### theoretical` (non-empty only).

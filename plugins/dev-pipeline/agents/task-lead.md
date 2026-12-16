@@ -31,15 +31,32 @@ and review loops inside your own conversation so the Orchestrator stays thin.
 1. **Follow `dev-pipeline:feature-workflow` (or the one-shot path for small clear fixes):**
    - Load `~/.gemini/config/plugins/dev-pipeline/skills/feature-workflow/SKILL.md` for pipeline work.
    - Delegate codebase discovery to `explorer` (`Model: "flash"`), implementation to `step-executor` /
-     `team-executor` (`Model: "inherit"`), fixes to `fixer` (`Model: "inherit"` or `"pro"` on repeat
-     mechanism), and spec conformance to `spec-reviewer` (`Model: "flash"`).
+     `team-executor` (`Model: "inherit"`) OR `codex-executor` (`Model: "flash"`, headless OpenAI
+     Codex CLI running `gpt-6.3-astra` default or `gpt-6.2-sol`), fixes to `fixer` (`Model: "inherit"`
+     or `"pro"` on repeat mechanism; or `codex-executor` for stubborn backend bugs), and spec
+     conformance to `spec-reviewer` (`Model: "flash"`).
+   - **Executor routing (Antigravity vs Codex):**
+     - **`codex-executor` (`gpt-6.3-astra`) — DEFAULT for code implementation (both backend and frontend):**
+       pass `--effort medium` for routine coding steps (fast, surgical diffs) and `--effort high`
+       for complex debugging, DB migrations/transactions, or architectural refactors (or
+       `--model gpt-6.2-sol` if requested). Always verify web UI changes afterward with
+       Antigravity's `browser` subagent (`Model: "flash"`).
+     - **`step-executor` (Antigravity):** use for MCP-heavy / IDE-interactive steps (`atlassian`,
+       `grafana`, `gdocs`), workspace docs/deliverables, or whenever Codex CLI is unavailable or
+       quota-limited (or explicitly requested).
    - Run `plan-review.sh` + `plan-triage` (`Model: "flash"`) before presenting a plan (unless the
      spawn prompt explicitly carries delegated approval: `"approve the plan yourself"`).
-   - Run `codex-challenge.sh` (or `dual-challenge.sh` if `claude-diff-review` is enabled for the repo)
-     + `codex-triage` / `dual-triage` (`Model: "flash"`) on the whole diff range before reporting done.
+   - **Golden Rule — Mirror Cross-Review (never review a model family with itself):**
+     - Code written by Antigravity (`step-executor` / `team-executor`) → review with **Codex**
+       (`codex-challenge.sh` or `dual-challenge.sh` + `codex-triage` / `dual-triage`) + `spec-reviewer`.
+     - Code written by Codex (`codex-executor`) → review with **Antigravity flagship** (`team-reviewer`
+       with `Model: "inherit"`, Mode B, over `<base>..<head>`, saved verbatim to
+       `<Artifact Directory Path>/scratch/review-round<N>.md`) + `spec-reviewer`.
+     - Mixed arc → review each segment with the opposite model family (or run both).
    - Maintain a single session watchdog via `schedule` (checking `manage_task(Action: "list")` first),
-     and kill finished `step-executor`/`team-executor`/`fixer`/`explorer`/`triage` subagents via
-     `manage_subagents` (and cancel the watchdog via `manage_task(Action: "kill")`) before returning.
+     and kill finished `step-executor`/`team-executor`/`codex-executor`/`fixer`/`explorer`/`triage`
+     subagents via `manage_subagents` (and cancel the watchdog via `manage_task(Action: "kill")`)
+     before returning.
 
 2. **Interactive gates (you cannot call `ask_question` or present `Proceed` directly):**
    - If you hit a material design/product/scope choice, need plan approval (when approval was NOT

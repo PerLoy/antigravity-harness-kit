@@ -57,7 +57,19 @@ mkdir -p "$out_dir"
 
 to=$(command -v gtimeout || command -v timeout) || { echo "gtimeout missing: brew install coreutils" >&2; exit 67; }
 
-codex_model=${CODEX_PLAN_REVIEW_MODEL:-${CODEX_REVIEW_MODEL:-gpt-6-luna}}
+resolve_codex_bin() {
+  if [ -n "${CODEX_BIN:-}" ] && [ -x "$CODEX_BIN" ]; then printf '%s\n' "$CODEX_BIN"; return 0; fi
+  if [ -x "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex" ]; then
+    printf '%s\n' "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"; return 0
+  fi
+  command -v codex 2>/dev/null
+}
+
+codex_bin=$(resolve_codex_bin || true)
+default_codex_model="gpt-6-luna"
+case "$codex_bin" in *ChatGPT.app*) default_codex_model="gpt-6.3-astra" ;; esac
+
+codex_model=${CODEX_PLAN_REVIEW_MODEL:-${CODEX_REVIEW_MODEL:-$default_codex_model}}
 codex_effort=${CODEX_PLAN_REVIEW_EFFORT:-${CODEX_REVIEW_EFFORT:-high}}
 agy_claude_model=${CLAUDE_PLAN_REVIEW_MODEL:-claude-opus-5-5-high}
 cli_claude_model=${CLAUDE_CLI_PLAN_REVIEW_MODEL:-opus}
@@ -121,7 +133,7 @@ run_codex() {
   start=$(date +%s)
   rm -f "$codex_out" "$codex_out.msg" "$codex_out.log"
 
-  if ! codex_bin=$(command -v codex 2>/dev/null); then
+  if [ -z "${codex_bin:-}" ] || [ ! -x "$codex_bin" ]; then
     secs=$(( $(date +%s) - start ))
     { echo "# codex plan-review — plan $plan_file — dir $repo — model $codex_model/$codex_effort — exit 67 — ${secs}s"
       echo "(codex binary missing)"; } >"$codex_out"

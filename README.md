@@ -23,25 +23,26 @@ In ad-hoc vibe coding, a long thread fills up with raw file dumps, command logs,
 
 | Path | Purpose |
 |---|---|
-| [`plugins/dev-pipeline/`](./plugins/dev-pipeline) | Core workflow plugin (`v1.2.0`): always-on principles & hard gates (`rules/AGENTS.md`, `rules/todos-backlog.md`), `feature-workflow`, `agent-teams`, `orchestrator`, and `stack-update` skills, `plan-review.sh` / `codex-challenge.sh` scripts, `stack-update-check.sh` hook, and 11 specialized subagents. |
+| [`plugins/dev-pipeline/`](./plugins/dev-pipeline) | Core workflow plugin (`v1.3.0`): always-on principles & hard gates (`rules/AGENTS.md`, `rules/todos-backlog.md`), `feature-workflow`, `agent-teams`, `orchestrator`, and `stack-update` skills, `plan-review.sh` / `codex-challenge.sh` / `codex-exec.sh` scripts, `stack-update-check.sh` hook, and 12 specialized subagents. |
 | [`plugins/project-kit/`](./plugins/project-kit) | Interactive project setup (`project-init`), context hygiene rules (`rules/context-hygiene.md`: `00-index.md`, immutable `sources/`, `.prev.md` → `trash/` versioning, no `rm -rf`), and the `live-text` skill for crisp messages to teammates. |
 | [`plugins/claude-diff-review/`](./plugins/claude-diff-review) | Optional dual-model review plugin (`v1.1.0`): pairs Antigravity's built-in Claude Opus with Codex for diff reviews (`dual-challenge.sh` + `dual-triage`) and `--with-claude` plan reviews. Disabled by default (`default: "disabled"`); opt in per project via `project-toggle.sh`. |
 | [`plugins/sound-notifications/`](./plugins/sound-notifications) | macOS attention & sound hooks (`v2.2.0`): native side banners (`AntigravityAlerts.app` / `terminal-notifier`, click activates Antigravity), system sounds (`afplay`), 25s dedup, `PreToolUse` question/plan-name parsing (`ask_question` / `RequestFeedback`), and the `[ORCH] 🧹` compact beacon at `300K`/`400K` tokens. |
 
-### 2. Subagents (12 Roles)
+### 2. Subagents (13 Roles)
 
 | Agent | Model Tier | Responsibility |
 |---|---|---|
-| `task-lead` | `inherit` | Autonomous per-task lead under `[ORCH]`: runs `explorer` → plan → `plan-review.sh`, returns `DECISION NEEDED:` with `Plan file:` and ≤4 questions, then drives `step-executor` → `codex-challenge.sh` → `fixer` and reports a compact `SC [DONE]`. |
+| `task-lead` | `inherit` | Autonomous per-task lead under `[ORCH]`: runs `explorer` → plan → `plan-review.sh`, returns `DECISION NEEDED:` with `Plan file:` and ≤4 questions, routes coding to `step-executor` or `codex-executor`, runs mirror cross-review, and reports a compact `SC [DONE]`. |
 | `explorer` | `flash` | Read-only codebase search for files, symbols, call sites, and facts before planning. |
 | `step-executor` | `inherit` *(or `pro`)* | Implements one sequential step of an approved plan directly on the session branch (and any `one-shot` touching > 3 product files). |
+| `codex-executor` | `flash` | Thin launcher that delegates backend & frontend coding (`gpt-6.3-astra` at `medium` routine / `high` complex, or `gpt-6.2-sol`) to headless OpenAI Codex CLI (`codex-exec.sh`) inside the target repo/worktree while spending zero flagship Antigravity quota. |
 | `team-executor` | `inherit` *(or `pro`)* | Implements one independent unit of a parallel fan-out in an isolated workspace (`Workspace: "share"`). |
 | `fixer` | `inherit` *(or `pro`)* | Fixes one review round's findings (`P0`/`P1` plus adjacent `P2`s) test-first (red → green). Escalates to `pro` when a bug mechanism survives a prior fix round. |
 | `plan-triage` | `flash` | Reads raw `plan-review.sh` output (Codex and optional Claude), verifies against the plan & code, and returns a ≤2,500-char summary. |
 | `codex-triage` | `flash` | Reads raw `codex-challenge.sh` output (resolving `repo_root`), verifies each finding against `git show`/`git diff`, and returns a deduped ≤2,000-char verdict. |
 | `dual-triage` | `flash` | Same triage role for dual Codex + Claude diff reviews in `claude-diff-review` (tagged `[both]`, `[codex]`, `[claude]`). |
 | `spec-reviewer` | `flash` | Runs at the final gate to verify the whole diff against the approved plan for missing requirements or scope creep. |
-| `team-reviewer` | `pro` | Adversarial diff reviewer for parallel `agent-teams` units and strict fallback reviewer when Codex CLI is unavailable. |
+| `team-reviewer` | `pro` *(or `inherit`)* | Adversarial diff reviewer for parallel `agent-teams` units, **mirror cross-reviewer (`inherit`) for Codex-authored code**, and strict fallback reviewer when Codex CLI is unavailable. |
 | `team-merger` | `flash` | Merges approved unit branches back into the session branch, resolves conflicts, runs build/tests, and cleans up temporary branches. |
 | `plan-reviewer` | `inherit` | Fallback plan validator against the actual codebase when both Codex and Claude are unavailable. |
 
@@ -68,7 +69,7 @@ Before the first edit, the agent states its path in one line (`One-shot` or `Pip
    - **Stage 2 (Plan):** read-only `explorer` discovery (the master reads zero product files during planning) → plan artifact naming `step-executor` / `team-executor` / `swarm` per step.
    - **Stage 3 (Validate + `Proceed`):** automatic `plan-review.sh` + `plan-triage` (up to 2 passes), then at most 4 divergent choices via `ask_question` and the **Proceed** button (`RequestFeedback: true`). *(Overnight runs support explicit `"approve the plan yourself"`.)*
    - **Stage 4 (Delegated Execution):** `step-executor` sequentially (or parallel `team-executor` + `team-merger`, or `swarm` for 3+ branches / multi-repo), plus `browser` subagent verification for web UI.
-   - **Stage 5 (Final Review):** `spec-reviewer` + whole-range `codex-challenge.sh` + `codex-triage` → `fixer` loop until zero open `P0`/`P1` findings; standalone `P2` / `test-gap` items are fixed or logged as one line in `TODOS.md` / `docs/tech-debt.md`.
+   - **Stage 5 (Final Review — Golden Rule Mirror Cross-Review):** `spec-reviewer` + opposite-family review: Antigravity-authored code is reviewed by **Codex** (`codex-challenge.sh` + `codex-triage`), while **Codex-authored code (`codex-executor`) is reviewed by Antigravity flagship (`team-reviewer` with `Model: "inherit"`)** → `fixer` / `codex-executor` loop until zero open `P0`/`P1` findings; standalone `P2` / `test-gap` items are fixed or logged as one line in `TODOS.md` / `docs/tech-debt.md`.
    - **Stage 6 (Ship):** `git push` and merges into `main` run only after your explicit approval in chat.
 
 ### Hard Gates (Always On)
@@ -99,11 +100,11 @@ For multi-task project work, pin one **`[ORCH] <Project>`** thread (`dev-pipelin
 
 | `invoke_subagent` Tier | Subagents | Practical Mapping |
 |---|---|---|
-| `flash` | `explorer`, `plan-triage`, `codex-triage`, `dual-triage`, `spec-reviewer`, `team-merger`, `browser` | Fast, low-cost tier (Gemini 4 Hydrogen) for search, spec checks, and review triage. |
-| `inherit` | `task-lead`, `step-executor`, `team-executor`, `fixer`, `plan-reviewer` | Inherits the parent chat's model (e.g., Gemini 4 Neon / Orchestrator). |
-| `pro` | `team-reviewer`, plus escalated `fixer` / complex plan steps | Elevated tier for adversarial diff reviews or stubborn recurring bugs. |
+| `flash` | `explorer`, `codex-executor`, `plan-triage`, `codex-triage`, `dual-triage`, `spec-reviewer`, `team-merger`, `browser` | Fast, low-cost tier (Gemini 4 Hydrogen) for search, spec checks, review triage, and launching `codex-exec.sh`. |
+| `inherit` | `task-lead`, `step-executor`, `team-executor`, `fixer`, `plan-reviewer`, `team-reviewer` *(mirror mode)* | Inherits the parent chat's model (e.g., Gemini 4 Neon / Orchestrator). |
+| `pro` | `team-reviewer` *(`agent-teams` / fallback)*, plus escalated `fixer` / complex plan steps | Elevated tier for adversarial diff reviews or stubborn recurring bugs. |
 
-- **External cross-reviewer:** `codex-challenge.sh` and `plan-review.sh` invoke OpenAI Codex CLI by default (`CODEX_REVIEW_MODEL:-gpt-6-luna`, `CODEX_REVIEW_EFFORT:-high`).
+- **Hybrid execution + Mirror Cross-Review:** `codex-exec.sh` (`codex-executor`, defaulting to `gpt-6.3-astra` at `medium` for routine backend/frontend coding and `high` for complex debugging/migrations/refactors) and `codex-challenge.sh` / `plan-review.sh` (`high` for adversarial review) auto-detect the newest Codex CLI on the machine (preferring `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex` `0.178+` when present). Antigravity (`Gemini 4 Neon`) owns `[ORCH]`, long-context reasoning, planning, `browser` UI verification, and mirror cross-review (`team-reviewer` on `inherit`) of Codex-authored code; Codex reviews Antigravity-authored code.
 - **Optional Claude Opus (`claude-diff-review`):** pairs built-in Antigravity Claude Opus with Codex on opted-in projects (`project-toggle.sh enable /path/to/project`) or `--with-claude`.
 - **No Codex CLI?** The setup wizard switches `dev-pipeline` to Antigravity's built-in fallback (`plan-reviewer` + `team-reviewer`) automatically.
 
