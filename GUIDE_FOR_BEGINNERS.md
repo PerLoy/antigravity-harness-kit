@@ -1,116 +1,114 @@
-# Шпаргалка по харнесу Antigravity для начинающего вайбера
+# Antigravity Harness Handbook (Plain-English Guide)
 
-Этот файл объясняет простым языком, как работает твоя новая система разработки, зачем тут столько папок и правил, и как вести проекты так, чтобы нейросеть не путалась, не ломала рабочий код и не «забывала» договорённости на пятом сообщении.
-
----
-
-## 1. Главная идея: один «прораб» и одноразовые «мастера»
-
-Обычная ошибка новичков в вайбкодинге — делать всю задачу в одном огромном чате. После 20–30 сообщений контекст переполняется, агент начинает забывать старые требования, переписывать рабочие куски и ходить по кругу.
-
-Этот харнес (`dev-pipeline`) устроен иначе:
-- **Главный чат (Master)** — это **прораб**. Он обсуждает с тобой задачу, помогает продумать архитектуру, пишет план, следит за порядком и ставит коммиты. **Он сам почти не пишет код в сложных задачах.**
-- **Субагенты** — узкие исполнители с чистой головой:
-  - `explorer` — быстро ищет нужные места в коде и приносит краткую выжимку.
-  - `step-executor` — берёт **один шаг** плана, делает его и коммитит.
-  - `fixer` — чинит конкретные баги, найденные на ревью.
-  - `plan-reviewer` / `team-reviewer` / Codex — независимые контролёры, которые ищут слабые места и дыры в твоём плане или коде.
-
-Благодаря этому главный чат остаётся лёгким и умным от начала до конца задачи.
+This guide explains how your new engineering setup works, why the folders and rules exist, and how to work with Antigravity so it stays sharp, never edits blindly, and never forgets constraints halfway through a task.
 
 ---
 
-## 2. Два режима работы: «Быстрый фикс» vs «По плану»
+## 1. The Core Idea: One Foreman, Disposable Specialists
 
-Агент сам выбирает путь и в первой строке пишет, какой выбрал (ты всегда можешь его поправить):
+The classic vibe-coding trap is cramming an entire feature into one huge chat. After 20–30 turns, the context window fills with file dumps and terminal noise — the model starts forgetting early requirements, rewriting working code, and looping on bugs.
 
-1. **One-shot (быстрый путь):**
-   - Когда задача понятная, без сложных развилок в интерфейсе или архитектуре (например: «поправь опечатку», «добавь валидацию поля», «почини этот понятный баг»).
-   - Агент сразу правит (или вызывает одного `step-executor`), прогоняет тесты и **обязательно прогоняет финальное ревью** изменений.
+This harness (`dev-pipeline`) splits the work:
+- **Main chat (Master)** is the **foreman**. It discusses the goal with you, shapes the architecture, writes the plan, manages gates, and handles git commits. **In non-trivial tasks, it almost never writes product code itself.**
+- **Subagents** are single-purpose specialists with fresh context windows:
+  - `explorer` — searches the codebase read-only and returns concise facts.
+  - `step-executor` — implements **one step** of an approved plan and commits it.
+  - `fixer` — fixes concrete bugs surfaced by review.
+  - `plan-reviewer` / `team-reviewer` / Codex — independent reviewers looking for flaws in your plan or diff.
 
-2. **Pipeline (полный цикл из 6 шагов):**
-   - Когда это полноценная фича, нужно выбрать подход/дизайн, или шагов несколько.
-   - **Шаг 1. Обсуждение:** говорите словами, без кода. Выясняете *зачем* и *как*.
-   - **Шаг 2. План:** `explorer` изучает проект, а главный чат пишет чёткий план-артефакт.
-   - **Шаг 3. Проверка и кнопка `Proceed`:** план автоматически проходит независимое ревью (Codex или `plan-reviewer`). Агент задаёт тебе до 4 важных вопросов через кнопки выбора и показывает план с кнопкой **Proceed**. Код не пишется, пока ты не нажмёшь **Proceed** (или не напишешь «давай делать»).
-   - **Шаг 4. Выполнение:** каждый шаг плана делает чистый субагент, прогоняет тесты и коммитит.
-   - **Шаг 5. Финальное ревью всей фичи:** независимый ревьюер проверяет весь diff целиком. Критичные ошибки (`P0`/`P1`) агент чинит сам в цикле. Мелочи и идеи (`P2` / `test-gap`) агент покажет тебе и спросит: «чинить сейчас или отложить в `TODOS.md`?».
-   - **Шаг 6. Отправка (`git push`):** агент **никогда** не пушит код в удалённый репозиторий и не мержит в `main` без твоего явного «да» в чате.
+Because raw exploration and noisy logs stay inside subagents, your main chat stays fast and focused from start to finish.
 
 ---
 
-## 3. Главное ноу-хау: система контекста проекта (`project-kit`)
+## 2. Two Modes: Quick Fix vs. Planned Feature
 
-Код — это только половина проекта. Вторая половина — ТЗ, переписки, заметки, решения «почему мы сделали именно так» и список отложенных доработок. Если бросать их прямо в корень репозитория или держать только в голове, через две недели ты и сам не вспомнишь, что происходит.
+Before making edits, the agent states in one line which path it is taking (you can always correct it):
 
-Поэтому в комплекте есть **два шаблона структуры проектов** (`templates/`), и лучше всего использовать первый:
+1. **`One-shot` (fast path):**
+   - Clear scope with no UI/product design forks and nothing irreversible (e.g., fix a typo, add a field validator, fix an obvious isolated bug).
+   - The agent edits inline (if ≤3 files) or spawns one `step-executor` (if >3 files), runs tests, and **always finishes with an independent diff review**.
 
-### Вариант 1: «Головная папка над репозиторием» (рекомендуется)
+2. **`Pipeline` (6-stage workflow):**
+   - Full features, architectural/UI choices, or multi-step changes.
+   - **Stage 1 — Discuss:** align on *why* and *what* in plain language before touching code.
+   - **Stage 2 — Plan:** `explorer` inspects the codebase and the master writes a clear plan artifact.
+   - **Stage 3 — Validate & `Proceed`:** the plan automatically goes through independent review (Codex or `plan-reviewer`). The agent asks up to 4 material questions via multiple-choice buttons and presents the plan with a **Proceed** button. No code is written until you click **Proceed** (or tell it to go ahead).
+   - **Stage 4 — Execute:** each step runs in a clean subagent, passes tests, and commits locally.
+   - **Stage 5 — Final review:** an independent reviewer checks the entire feature diff. Critical/high issues (`P0`/`P1`) are fixed automatically in a loop; minor items (`P2` / `test-gap`) are surfaced to you to fix now or defer to `TODOS.md`.
+   - **Stage 6 — Ship (`git push`):** the agent **never** pushes to a remote or merges into `main` without your explicit approval in chat.
 
-Выглядит так:
+---
+
+## 3. Project Context System (`project-kit`)
+
+Code is only half of a project. The other half is specs, ticket notes, architectural decisions ("why we chose X over Y"), and deferred tech debt. Dumping those into the code repository clutters git; keeping them only in chat memory loses them after a week.
+
+The kit ships **two project templates** (`templates/`), with the first recommended for real work:
+
+### Option 1: Wrapper Folder Above Your Repository (Recommended)
+
 ```text
-my-project/                  ← ЭТУ папку открываешь в Antigravity
-  AGENTS.md                  ← главная конституция проекта: как запускать, где что лежит, что запрещено
-  TODOS.md                   ← список отложенных задач (строго 1 строка = 1 пункт!)
+my-project/                  ← Open THIS folder in Antigravity
+  AGENTS.md                  ← Project constitution: stack, test commands, git/DB rules
+  TODOS.md                   ← Deferred work (strictly 1 line = 1 item!)
   context/
-    00-index.md              ← карта проекта: что сейчас в работе и ссылки на все важные файлы
-    sources/                 ← исходники «как есть» (ТЗ, тексты задач, транскрипты созвонов)
-    notes/                   ← рабочие разборы кода, планы фич (plans/), отчёты ревью (reviews/)
-    decisions/               ← журнал решений: 1 решение = 1 файл (YYYY-MM-DD-nazvanie.md)
-    deliverables/            ← готовые тексты наружу (ответы заказчику, тексты PR, инструкции)
-  my-app/                    ← внутри лежит чистый git-репозиторий с твоим кодом
-  trash/                     ← архив старых версий документов
+    00-index.md              ← Map of the project: active tasks & links to key docs
+    orch-state.md            ← Live [ORCH] state table (≤60–70 lines)
+    sources/                 ← Raw inputs as-is (specs, tickets, transcripts) — never edited
+    notes/                   ← Code notes, plans (plans/), review verdicts (reviews/)
+    decisions/               ← Decision log: 1 decision = 1 file (YYYY-MM-DD-slug.md)
+    deliverables/            ← Outbound drafts (PR descriptions, replies, QA Notes)
+  my-app/                    ← Clean git repository with your actual source code
+  trash/                     ← Displaced old versions of living docs
 ```
 
-**Зачем так сложно на первый взгляд, и почему это спасает жизнь:**
-1. **Быстрый вход в новом чате:** открывая новый чат, ты просто говоришь: *«Прочитай `AGENTS.md` и `context/00-index.md`»*. Агент за 5 секунд понимает весь проект, текущую задачу и где лежат файлы, вместо того чтобы перерывать сотни файлов кода.
-2. **Неизменяемые `sources/`:** если заказчик или друг прислал ТЗ, положи его в `context/sources/YYYY-MM-DD-tz.md`. Правила запрещают агенту редактировать `sources/`. Если пришло новое ТЗ — кладётся новый файл с новой датой. Старая правда не теряется.
-3. **Правило версий (`.prev.md` + `trash/`):** когда агент обновляет важную заметку в `notes/`, он сначала сохраняет предыдущую версию рядом как `имя.prev.md` (а более старую переносит в `trash/`). Если агент случайно переписал документ неудачно — старая версия всегда под рукой.
-4. **Чистый git-репозиторий:** в код попадает только код. Все твои заметки, черновики и планы не светятся в коммитах и не мешают коллегам.
+**Why this pays off immediately:**
+1. **5-second cold start in new chats:** open a fresh chat and say *"Read `AGENTS.md` and `context/00-index.md`."* The agent instantly knows the project layout and active priorities without scanning hundreds of files.
+2. **Immutable `sources/`:** drop incoming specs or tickets into `context/sources/YYYY-MM-DD-spec.md`. Rules forbid editing `sources/` — updated specs get a new dated file, so original requirements are never lost.
+3. **Version safety (`.prev.md` + `trash/`):** before editing a living note, the agent copies the previous version to `<name>.prev.md` (moving older backups to `trash/`), so you can always roll back a bad rewrite.
+4. **Clean git history:** only code lands in your repository; notes, drafts, and specs stay out of PRs.
 
-### Вариант 2: Одиночный репозиторий (`templates/single-repo/`)
+### Option 2: Single Repository (`templates/single-repo/`)
 
-Если проект совсем маленький или это учебный пет-проект, всё живёт прямо в папке репозитория: `AGENTS.md` в корне, техдолг в `docs/tech-debt.md`, планы в `docs/prompts/`.
-
----
-
-## 4. Семь золотых привычек вайбкодера
-
-1. **Начинай с «Зачем», а не только «Сделай кнопку».** Если агент не понимает цели, он сделает не то. На больших задачах сначала пиши: *«Давай сначала обсудим, без кода»*.
-2. **Одна фича = один новый чат.** Не тяни чат неделями. Когда фича закончена, попроси агента обновить «Текущую задачу» в `context/00-index.md` (или зафиксировать решение в `context/decisions/`), и следующую задачу начинай в свежем чате.
-3. **Разделяй факты и догадки.** Хорошее правило из `AGENTS.md`: если агент говорит «кажется, ошибка тут» — проси проверить по коду с указанием `файл:строка`. Догадки должны называться словом «гипотеза».
-4. **Не верь только зелёным тестам.** Юнит-тесты можно написать так, что они проходят на моках, а кнопка на сайте не нажимается. Проси агента проверять реальный сценарий: открыть страницу через встроенный `browser`-субагент, запустить реальный сервер, прислать вывод команды.
-5. **Береги секреты.** Никогда не проси агента вставлять пароли, ключи API, токены или содержимое `.env` в `context/` или в ответы чата. Если нужно дать доступ — клади ключ в `.env`, который добавлен в `.gitignore`.
-6. **Используй `TODOS.md` правильно.** Пусть он остаётся коротким списком (1 строка = 1 задача со ссылкой на подробности). Тогда агент всегда прочитает его за один раз и ничего не забудет.
-7. **Не бойся тормозить агента.** В любой момент можно написать: «Стоп, передумали, давай упростим» или не нажимать `Proceed`, пока план не станет тебе понятен на 100%.
+For small scripts or solo pet projects, everything lives inside one git repo: `AGENTS.md` at the root, tech debt in `docs/tech-debt.md`, and plans in `docs/prompts/`.
 
 ---
 
-## 5. Полезные фразы-команды для старта
+## 4. Seven Golden Habits
 
-Скопируй и вставь в чат Antigravity:
+1. **Start with "why", not just "add a button".** On non-trivial tasks, start with *"Let's discuss the approach first, no code yet."*
+2. **One feature = one thread.** Don't stretch a regular chat across days of unrelated tasks. When an arc finishes, update `context/00-index.md` (or `context/decisions/`) and open a fresh thread for the next arc (or run multi-task streams through `[ORCH]`).
+3. **Separate facts from guesses.** Require `file:line` citations for code claims; guesses must be labeled as hypotheses.
+4. **Don't trust unit tests alone.** Mocked tests can pass while the real UI or API fails. Ask the agent to verify the live flow (using the built-in `browser` subagent for web UIs or running the real service).
+5. **Protect secrets.** Never paste API keys, passwords, tokens, or `.env` contents into `context/` or chat summaries. Keep credentials in gitignored `.env` files.
+6. **Keep `TODOS.md` scannable.** Strictly one line per item with a link to details — that way the agent reads the whole backlog cleanly in one pass.
+7. **Stop early when something feels off.** You can interrupt anytime with *"Stop, let's simplify this"* or hold off on **Proceed** until the plan makes 100% sense.
 
-- **Настроить новый или старый проект по этому харнесу:**
-  > «Открой эту папку и настрой проект по скиллу `project-init` (шаблон контекста и AGENTS.md). Сначала задай вопросы.»
+---
 
-- **Начать новую задачу в настроенном проекте:**
-  > «Прочитай `AGENTS.md` и `context/00-index.md`. Вот новая задача: <описание>. Давай сначала обсудим подход, без кода.»
+## 5. Copy-Paste Starter Prompts
 
-- **Зафиксировать важное решение, чтобы не забыть:**
-  > «Сохрани это решение в `context/decisions/` и добавь ссылку в `context/00-index.md`.»
+- **Initialize a new or existing project (`project-init`):**
+  > `Open this workspace and set up the project using the project-init skill (context layout and AGENTS.md). Ask your setup questions first.`
 
-- **Отложить мелкую идею на потом:**
-  > «Занеси эту идею в `TODOS.md` по правилам индекса, сейчас не делаем.»
+- **Start a new feature in a configured project:**
+  > `Read AGENTS.md and context/00-index.md. Here is the new task: <description>. Let's discuss the approach first before writing any code.`
 
-- **Подготовить понятное сообщение коллеге / заказчику / в PR:**
-  > «Напиши сообщение коллеге про это изменение по скиллу `live-text`, без канцелярита.»
+- **Record an architectural or product decision:**
+  > `Save this decision under context/decisions/ and add a link in context/00-index.md.`
 
-- **Проверить, не вышли ли обновления самого харнеса (если используешь `dev-pipeline`):**
-  > «Обнови стек (`stack-update`).»
+- **Defer a minor idea or non-blocking finding:**
+  > `Add this to TODOS.md following the index rules; we'll handle it later.`
 
-- **Запустить нативный чат-оркестратор проекта (ведёт задачи через `task-lead`, хранит краткую табличку `orch-state.md` и не засоряет память):**
-  > «Перейди в режим оркестратора (`dev-pipeline:orchestrator`) — будем вести задачи этого проекта отсюда.»
-  *(Когда контекст оркестратора доходит до `~300K` токенов, сам агент добавит в конец заголовка значок ` 🧹`, обновит `orch-state.md` и напомнит нажать `/compact`; после сжатия значок уберётся.)*
+- **Draft a clear message for teammates or a PR description:**
+  > `Write a short message to my teammate about this change using the live-text skill — clear, natural, no corporate fluff.`
 
-- **Уведомления о вставших тредах (`sound-notifications`):**
-  Когда чат ждёт ответа, `Proceed` или завершился с результатом/ошибкой, срабатывает звук и приходит нативный боковой баннер macOS с проектом и вопросом (клик по баннеру открывает Antigravity). Как только ты отвечаешь в чат, предыдущий баннер снимается сам.
+- **Check for harness updates (`dev-pipeline:stack-update`):**
+  > `Update the stack (stack-update).`
+
+- **Run the thin Project Orchestrator (dispatches `task-lead`s and keeps `orch-state.md`):**
+  > `Switch to Project Orchestrator mode (dev-pipeline:orchestrator) — coordinate this project's tasks from here.`
+  *(When an `[ORCH]` thread reaches `~300K` tokens, the agent automatically appends ` 🧹` to the chat title, refreshes `orch-state.md`, and reminds you to run `/compact`; after compacting, it removes ` 🧹`.)*
+
+- **macOS attention banners (`sound-notifications`):**
+  When a main chat pauses for your answer, waits on `Proceed`, or finishes/errors out, a sound plays and a clickable macOS side banner appears with the project name and prompt (clicking it focuses Antigravity; replying dismisses the previous banner).
