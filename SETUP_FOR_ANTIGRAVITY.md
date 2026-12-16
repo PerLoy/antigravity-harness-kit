@@ -85,7 +85,12 @@
    ```bash
    find ~/.gemini/config/plugins -type f \( -name '*.sh' -o -name '*.py' \) -exec chmod +x {} +
    ```
-5. **Важно:** никогда не редактируй `~/.gemini/config/config.json` руками! Antigravity сам подхватит плагины из `~/.gemini/config/plugins/` (а включать/выключать их можно в интерфейсе **Customizations → Plugins**).
+5. Зафиксируй текущий базовый SHA для проверки обновлений (`stack-update-check.sh`):
+   - Создай `~/.gemini/config/plugins/dev-pipeline/.upstream-state/`.
+   - Если `$KIT_DIR/.git` существует, запиши туда `git -C "$KIT_DIR" rev-parse HEAD > ~/.gemini/config/plugins/dev-pipeline/.upstream-state/installed`.
+   - Если комплект распакован из `.zip`, получи актуальный SHA ветки `master` (если есть сеть):
+     `curl -sfm 3 -H 'Accept: application/vnd.github.sha' https://api.github.com/repos/PerLoy/antigravity-harness-kit/commits/master > ~/.gemini/config/plugins/dev-pipeline/.upstream-state/installed || true`
+6. **Важно:** никогда не редактируй `~/.gemini/config/config.json` руками! Antigravity сам подхватит плагины из `~/.gemini/config/plugins/` (а включать/выключать их можно в интерфейсе **Customizations → Plugins**).
 
 ### Шаг 4. Адаптируй установленные плагины под ответы пользователя
 

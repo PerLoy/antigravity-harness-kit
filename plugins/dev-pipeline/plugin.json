@@ -7,6 +7,6 @@
     "Start thin Project Orchestrator mode (dev-pipeline:orchestrator) for this workspace",
     "Discuss and plan a new feature using the dev-pipeline workflow",
     "Run a parallel multi-agent fan-out for independent modules",
-    "Check for upstream updates in TurboKach/claude-code-setup"
+    "Check for upstream updates in PerLoy/antigravity-harness-kit"
   ]
 }

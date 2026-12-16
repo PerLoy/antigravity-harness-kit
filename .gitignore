@@ -1,5 +1,4 @@
-plugins/dev-pipeline/.upstream-state/last-check
-plugins/dev-pipeline/.upstream-state/remote
+plugins/dev-pipeline/.upstream-state/
 **/__pycache__/
 *.pyc
 .DS_Store

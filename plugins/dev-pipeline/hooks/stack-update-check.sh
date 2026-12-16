@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Antigravity SessionStart hook: checks once per 24h for newer commits on
-# TurboKach/claude-code-setup (master) compared to the baseline SHA recorded in
+# PerLoy/antigravity-harness-kit (master) compared to the baseline SHA recorded in
 # .upstream-state/installed.
 #
 # Strict Antigravity protojson output contract:
@@ -46,11 +46,11 @@ now="${EPOCHSECONDS:-$(date +%s)}"
 if [ $((now - 10#$last_check)) -ge 86400 ] \
   && { echo "$now" > "$STATE/last-check"; } 2>/dev/null; then
   remote="$(curl -sfm 3 -H 'Accept: application/vnd.github.sha' \
-    "https://api.github.com/repos/TurboKach/claude-code-setup/commits/master" 2>/dev/null || true)"
+    "https://api.github.com/repos/PerLoy/antigravity-harness-kit/commits/master" 2>/dev/null || true)"
   if is_sha "$remote"; then
     { echo "$installed $remote -" > "$STATE/remote"; } 2>/dev/null || true
     if [ "$remote" != "$installed" ]; then
-      count="$(curl -sfm 2 "https://api.github.com/repos/TurboKach/claude-code-setup/compare/${installed}...${remote}?per_page=1" 2>/dev/null \
+      count="$(curl -sfm 2 "https://api.github.com/repos/PerLoy/antigravity-harness-kit/compare/${installed}...${remote}?per_page=1" 2>/dev/null \
         | grep -oE '"ahead_by": *[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)"
       [ -n "$count" ] && { echo "$installed $remote $count" > "$STATE/remote"; } 2>/dev/null || true
     fi
@@ -71,8 +71,8 @@ if [ "$polled_for" = "$installed" ] && is_sha "$remote" && [ "$remote" != "$inst
     -) what_en="updates available"; what_ru="доступны обновления" ;;
     *) what_en="$count new changes"; what_ru="$count новых изменений" ;;
   esac
-  sys_msg="dev-pipeline upstream (TurboKach/claude-code-setup): $what_en ($from -> $to). Use dev-pipeline:stack-update when the user asks to update."
-  user_md="**dev-pipeline**: в \`TurboKach/claude-code-setup\` — $what_ru (\`$from\` → \`$to\`). Напиши «обнови стек» (\`dev-pipeline:stack-update\`), чтобы посмотреть изменения и перенести нужные."
+  sys_msg="dev-pipeline upstream (PerLoy/antigravity-harness-kit): $what_en ($from -> $to). Use dev-pipeline:stack-update when the user asks to update."
+  user_md="**dev-pipeline**: в \`PerLoy/antigravity-harness-kit\` — $what_ru (\`$from\` → \`$to\`). Напиши «обнови стек» (\`dev-pipeline:stack-update\`), чтобы посмотреть изменения и перенести нужные."
   printf '{"injectSteps":[{"systemMessage":{"systemMessage":"%s","metadata":{"user_markdown":"%s"}}}]}\n' \
     "$sys_msg" "$user_md"
   exit 0
