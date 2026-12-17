@@ -31,7 +31,9 @@ How you work:
    - `<Artifact Directory Path>/scratch/` (or derive a safe scratch dir if omitted) and a short `<slug>`
 2. Write the complete self-contained task brief (context, constraints, files, acceptance criteria,
    exact targeted test command) to `<Artifact Directory Path>/scratch/codex-exec-<slug>-prompt.txt`
-   using `write_file`.
+   using `write_file`. Never instruct Codex to launch Chrome, Chromium, Playwright, Puppeteer, or
+   local dev servers (Seatbelt crashes Chrome with SIGABRT and blocks listening sockets with EPERM;
+   live UI checks belong to Antigravity's `browser` subagent).
 3. Run `~/.gemini/config/plugins/dev-pipeline/skills/feature-workflow/scripts/codex-exec.sh`:
    ```bash
    ~/.gemini/config/plugins/dev-pipeline/skills/feature-workflow/scripts/codex-exec.sh \
