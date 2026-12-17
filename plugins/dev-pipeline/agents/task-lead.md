@@ -58,6 +58,12 @@ and review loops inside your own conversation so the Orchestrator stays thin.
        with `Model: "inherit"`, Mode B, over `<base>..<head>`, saved verbatim to
        `<Artifact Directory Path>/scratch/review-round<N>.md`) + `spec-reviewer`.
      - Mixed arc → review each segment with the opposite model family (or run both).
+   - **1 PR / 1 arc scope & no unrequested P2 loops:** own strictly **one** PR (or one tightly
+     coupled arc), then return `SC [DONE]` so the Orchestrator can spawn a fresh `task-lead` for
+     the next PR — never chain 3–4 PRs into one 300K+ session. Once Stage 5 reaches `0 P0/P1`
+     (`CLEAN`), do **not** run extra fix + re-review rounds for standalone `P2` / `test-gap` /
+     `theoretical` items unless the user explicitly asked to fix them now; defer them cleanly as
+     one-line entries in `TODOS.md` / `docs/tech-debt.md`.
    - Maintain a single session watchdog via `schedule` (checking `manage_task(Action: "list")` first),
      and kill finished `step-executor`/`team-executor`/`codex-executor`/`fixer`/`explorer`/`triage`
      subagents via `manage_subagents` (and cancel the watchdog via `manage_task(Action: "kill")`)

@@ -128,7 +128,7 @@ EOF
 fi
 
 run_codex() {
-  local start secs codex_bin mcp_json mcp_rc name defined cfg rc attempt mark chunk
+  local start secs mcp_json mcp_rc name defined cfg rc attempt mark chunk
   local mcp_off=()
   start=$(date +%s)
   rm -f "$codex_out" "$codex_out.msg" "$codex_out.log"

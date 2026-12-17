@@ -79,6 +79,13 @@ non-code tasks.
 1. **Single task or independent sequence — `task-lead` (DEFAULT):**
    - Spawn `invoke_subagent(TypeName: "task-lead", Model: "inherit", Role: "<short-task-id>", Workspace: "inherit")`.
    - **Parallelism cap:** keep **2–3 concurrent `task-lead`s max** to avoid 429 quota stalls.
+   - **1 PR / 1 arc = 1 fresh `task-lead` (no immortal leads):** never chain multiple sequential
+     PRs or arcs through one `task-lead` (leads past `200K–300K` context slow down and waste
+     flagship quota). Once one PR/arc lands and returns `SC [DONE]`, kill that `task-lead` and
+     spawn a fresh `task-lead` for the next PR/arc.
+   - **No parallel hub-file collisions:** never run two concurrent `task-lead`s that modify the
+     same large hub file (e.g. a shared UI monolith) or sequential DB migration chain — queue the
+     second track behind the first to avoid repeated re-merges and extra review rounds.
    - **Isolation split:**
      - **Single-repo workspace** (git root = workspace root): pass `Workspace: "share"` when
        launching 2+ concurrent `task-lead`s so each works in its own isolated copy without collisions.
