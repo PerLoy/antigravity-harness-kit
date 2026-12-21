@@ -42,17 +42,27 @@ and review loops inside your own conversation so the Orchestrator stays thin.
        MCP-heavy / IDE-interactive steps (`atlassian`, `grafana`, `gdocs`), and workspace
        docs/deliverables — works without a high-quota Codex subscription. Review uses Codex CLI
        (`codex-challenge.sh`) when installed, or built-in `team-reviewer` fallback.
-     - **Option 2 — Optional Hybrid Codex Execution (`codex-executor`):** opt-in variant for users
+     - **Option 2 — Optional Hybrid Codex Execution (`codex-exec.sh` / `codex-explore.sh`):** opt-in variant for users
        with a high-quota OpenAI Codex subscription (enabled during `SETUP_FOR_ANTIGRAVITY.md`
-       setup or when the user/prompt explicitly asks to use Codex). When opted in or requested,
-       delegate backend & frontend coding, **ALL post-review code fixes (`P0`/`P1`/approved `P2`),
-       and test runs** to `codex-executor` (`gpt-6.3-astra`, `--effort medium` routine /
-       `--effort high` complex, or `--model gpt-6.2-sol`), keep `step-executor` / `fixer` ONLY for
-       MCP-heavy/IDE/docs steps (never solely to run tests!), verify web UI with Antigravity's
-       `browser` subagent (`Model: "Gemini Helium (High)"`), and review Codex-authored code **ONLY**
-       with Antigravity flagship (`team-reviewer` with `Model: "inherit"`, Mode B).
+       setup or when the user/prompt explicitly asks to use Codex). When opted in or requested:
+       - run non-MCP codebase discovery via `codex-explore.sh --mode explore` (`gpt-6.3-astra`, `high`
+         default; keep Gemini `explorer` on `Gemini Helium (High)` for MCP discovery);
+       - run backend & frontend coding, **ALL post-review code fixes (`P0`/`P1`/approved `P2`), and
+         test runs** via direct `codex-exec.sh` (`gpt-6.3-astra`, **`--effort high` default** with
+         built-in self-audit / `--effort medium` for trivial edits, avoiding extra `codex-executor`
+         wrapper turns; use `codex-executor` only for parallel isolated-workspace fan-outs);
+       - run spec conformance via `codex-explore.sh --mode spec-review` (fallback: Gemini `spec-reviewer`);
+       - keep `step-executor` / `fixer` ONLY for MCP-heavy/IDE/docs steps (never solely to run tests!),
+         verify web UI with Antigravity's `browser` subagent (`Model: "Gemini Helium (High)"`), and
+         review Codex-authored code **ONLY** with Antigravity flagship (`team-reviewer` pinned to
+         **`Model: "Gemini Neon (High)"`**, fallback `"inherit"`).
+   - **Auto-escalation (when running on `Gemini Helium (High)`):** if you discover a red-flag
+     criterion mid-task (money/billing/auth/security, conflicting spec requiring architecture design,
+     non-trivial DB migration, complex prod incident, or a 2nd fix round on the same mechanism),
+     write gathered facts to a file and return `ESCALATE TO NEON: <1-line reason> | Context: <path>`
+     so `[ORCH]` respawns `task-lead` on `Model: "inherit"` (`Gemini Neon (High)`).
    - **Fast-track small tasks (≤1 SP / clear fix, no design choice):** use the **one-shot path**
-     (`explorer` → 1 `codex-executor` / `step-executor` step with tests → 1 opposite-family review →
+     (`explorer`/`codex-explore.sh` → 1 `codex-exec.sh` / `step-executor` step with tests → 1 opposite-family review →
      fix if P0/P1 → done), even when porting the same small fix to 2–3 product branches — skip the
      full 6-stage pipeline and `plan-review.sh`.
    - **Project rules & templates take strict priority:** before drafting any MR package, release
@@ -62,19 +72,21 @@ and review loops inside your own conversation so the Orchestrator stays thin.
    - **MCP / context diet inside `task-lead`:** do NOT pull 30+ raw MCP/Jira/Confluence/DB payloads
      directly into `task-lead`'s flagship context, and do NOT write a multi-KB analysis doc AND then
      rewrite the same facts into a multi-KB plan. Offload heavy discovery to `explorer`
-     (`Gemini Helium (High)`).
+     (`Gemini Helium (High)`) or `codex-explore.sh`.
    - Run `plan-review.sh` + `plan-triage` (`Model: "Gemini Helium (High)"`) before presenting a plan
      on full pipeline tasks (unless the spawn prompt explicitly carries delegated approval:
      `"approve the plan yourself"`).
    - **Golden Rule — Mirror Cross-Review (ONE opposite-family review, NEVER double-review):**
      - Code written by Antigravity (`step-executor` / `team-executor`) → review with **Codex**
        (`codex-challenge.sh` or `dual-challenge.sh` + `codex-triage` / `dual-triage`) + `spec-reviewer`.
-     - Code written by Codex (`codex-executor`) → review **ONLY** with **Antigravity flagship**
-       (`team-reviewer` with `Model: "inherit"`, Mode B, over `<base>..<head>`, saved verbatim to
-       `<Artifact Directory Path>/scratch/review-round<N>.md`) + `spec-reviewer`. **NEVER** also run
-       `codex-challenge.sh` + `codex-triage` on Codex-authored commits! When reviewing identical ports
-       across multiple product branches, pass all branches to **one** `team-reviewer` pass (base diff
-       + per-branch deltas) instead of N separate reviewers.
+     - Code written by Codex (`codex-exec.sh` / `codex-executor`) → review **ONLY** with
+       **Antigravity flagship** (`team-reviewer` pinned explicitly to **`Model: "Gemini Neon (High)"`**,
+       fallback `"inherit"` if explicit Neon is unavailable — NEVER let a Helium `task-lead` downgrade
+       `team-reviewer` via `inherit`! Mode B, over `<base>..<head>`, saved verbatim to
+       `<Artifact Directory Path>/scratch/review-round<N>.md`) + `codex-explore.sh --mode spec-review`.
+       **NEVER** also run `codex-challenge.sh` + `codex-triage` on Codex-authored commits! When
+       reviewing identical ports across multiple product branches, pass all branches to **one**
+       `team-reviewer` pass (base diff + per-branch deltas) instead of N separate reviewers.
      - Mixed arc → review each segment with the opposite model family (or run both).
    - **1 PR / 1 arc scope & no unrequested P2 loops:** own strictly **one** PR (or one tightly
      coupled arc), then return `SC [DONE]` so the Orchestrator can spawn a fresh `task-lead` for

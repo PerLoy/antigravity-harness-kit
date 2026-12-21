@@ -113,8 +113,22 @@ every `[ORCH]` chat: calls outside the whitelist are hard-denied.
 executor model after `exit_plan_mode`. Reserve `Orchestrator` mode with **Settings → Models →
 Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular non-`[ORCH]` threads.)*
 
-1. **Single task or independent sequence — `task-lead` (DEFAULT):**
-   - Spawn `invoke_subagent(TypeName: "task-lead", Model: "inherit", Role: "<short-task-id>", Workspace: "inherit")`.
+1. **Single task or independent sequence — `task-lead` (DEFAULT, 2-tier routing):**
+   - **Pick `task-lead`'s `Model` strictly by risk/complexity** (never downgrade a red-flag task):
+     - **`Model: "inherit"` (`Gemini Neon (High)`) — trigger if ANY red-flag criterion applies:**
+       1. **Money / billing / balances / transactions / bonuses / auth / security** (any payment, financial invariant, or security-sensitive change).
+       2. **New architecture, new external/API/FE/Kafka contract, or non-trivial DB migration** (locking, backfill, multi-step schema evolution).
+       3. **Multi-step / multi-repo feature from scratch** (`pipeline`, `>2 SP`, or `≥2` repos with new cross-service behavior) — during discovery, planning, and the first/reference implementation.
+       4. **Ambiguous or conflicting business/BA requirements** (spec contradictions needing design options and stakeholder questions).
+       5. **Complex prod incident / root-cause debugging** (race conditions, data drift, subtle regressions).
+       6. **User explicitly requests Neon/flagship, OR a `Helium High` `task-lead` returns `ESCALATE TO NEON:`.**
+     - **`Model: "Gemini Helium (High)"` — DEFAULT for all other (routine / well-bounded) tasks:**
+       1. **Clear `one-shot` fixes & small tasks (`≤2 SP`)** with no architectural or product design choices.
+       2. **Porting an already-designed/approved feature** to sibling product branches/brands (reference implementation/plan already exists).
+       3. **Template-driven ops & deliverables:** release checklists/monitoring, MR copy-paste packages, review/DevOps messages, QA Notes, ticket housekeeping, routine templated SQL.
+       4. **Simple code/status lookups & browser QA passes** following an existing scenario.
+     - **Quality safeguard:** even when `task-lead` runs on `Gemini Helium (High)`, codebase discovery, coding/fixes/tests, and spec conformance run on **Codex `gpt-6.3-astra High`** (in Hybrid Codex mode), and mirror code review **ALWAYS** runs on **`team-reviewer` pinned to `Model: "Gemini Neon (High)"`** (never downgraded via `inherit`). If a `Helium High` `task-lead` discovers a red-flag criterion mid-task, it returns `ESCALATE TO NEON: <reason> | Context: <path>` and `[ORCH]` respawns `task-lead` on `Model: "inherit"` without redoing gathered facts.
+   - Spawn `invoke_subagent(TypeName: "task-lead", Model: "<inherit or Gemini Helium (High)>", Role: "<short-task-id>", Workspace: "inherit")`.
    - **Parallelism cap:** keep **2–3 concurrent `task-lead`s max** to avoid 429 quota stalls.
    - **1 PR / 1 arc = 1 fresh `task-lead` (no immortal leads):** never chain multiple sequential
      PRs or arcs through one `task-lead` (leads past `200K–300K` context slow down and waste
