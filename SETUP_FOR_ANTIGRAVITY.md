@@ -112,7 +112,7 @@ Edit only the installed copies under `~/.gemini/config/plugins/` (leave `$KIT_DI
    - **Antigravity-only mode (Codex CLI unavailable or declined):**
      - Update `~/.gemini/config/plugins/dev-pipeline/rules/AGENTS.md` and `~/.gemini/config/plugins/dev-pipeline/skills/feature-workflow/SKILL.md` so the agent does not waste turns hitting `exit 67`:
        - In `rules/AGENTS.md` (`The plan-review gate`): state that Codex CLI is not used on this machine, so plan review goes straight to `plan-reviewer` (`Model: "inherit"`, read-only) — or paired with Claude if `claude-diff-review` is enabled.
-       - In `rules/AGENTS.md` (`The review gate`): state that Codex CLI is not used on this machine, so diff review goes straight to `team-reviewer` (`Model: "pro"`, read-only) over the same commit range, saving its verdict to `<Artifact Directory Path>/scratch/review-round<N>.md`.
+       - In `rules/AGENTS.md` (`The review gate`): state that Codex CLI is not used on this machine, so diff review goes straight to `team-reviewer` (`Model: "inherit"`, read-only) over the same commit range, saving its verdict to `<Artifact Directory Path>/scratch/review-round<N>.md`.
        - In `skills/feature-workflow/SKILL.md` (stages 3 and 5): add a note at the top of both stages to run the built-in fallback (`plan-reviewer` / `team-reviewer`) directly without calling `plan-review.sh` / `codex-challenge.sh`.
      - Also, if `sound-notifications` was installed on macOS, verify that `/System/Library/Sounds/Funk.aiff`, `Glass.aiff`, `Ping.aiff`, and `Basso.aiff` exist on the machine (adjust to existing `.aiff` files if needed).
 
@@ -125,7 +125,8 @@ Edit only the installed copies under `~/.gemini/config/plugins/` (leave `$KIT_DI
 Ask the user to verify three settings in Antigravity's UI (**Settings / Customizations**):
 1. **Plugins:** open **Customizations → Plugins** and ensure `dev-pipeline` (and `project-kit` / `sound-notifications` if selected) are enabled; enable `swarm` when needed for multi-repo parallelism.
 2. **Command execution policy (Auto-execution):** for newcomers, avoid full unconditional auto-execution — keep confirmation enabled for destructive/unknown shell commands.
-3. **Default model:** pick a strong reasoning model for the main chat (e.g., Gemini 4 Neon or Orchestrator); subagents automatically pin to their assigned tiers (`flash` for discovery/triage, `inherit` for execution, `pro` for review).
+3. **Default model & Orchestrator Executor:** pick a strong reasoning model for the main chat (e.g., Gemini 4 Neon or Orchestrator). Under **Settings → Models → Orchestrator Settings**, set **Executor Model** to **`Gemini Helium (High)`**. Subagents automatically pin to their assigned tiers (`Gemini Helium (High)` / `Gemini Helium (Medium)` for discovery/triage/launching `codex-exec.sh`, falling back to `flash` if unavailable; `inherit` for execution, `task-lead`, and `team-reviewer`).
+4. **Pure-dispatcher hook (`orch-guard.py`):** `dev-pipeline/hooks.json` includes a `PreToolUse` hook (`hooks/orch-guard.py`) that mechanically blocks forbidden tools inside top-level `[ORCH]` chats while leaving subagents and normal conversations untouched.
 
 ### Step 6. Self-Check & First Project Offer
 

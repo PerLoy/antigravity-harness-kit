@@ -80,21 +80,21 @@ Swarm workers do not inherit `agents/*.md` tool allowlists, so every `brief` pos
 - **Cleanup:** for `workspace: "share"` or `"branch"` workers, call `swarm(action: "kill", ...)` only AFTER `team-merger` confirms their branch has landed. For multi-repo or separate-MR branches (`workspace: "inherit"`), call `swarm(action: "kill", ...)` once each worker's commits are verified and ready for stage 5; remove temporary worktrees only after stage 5 passes and the target branch is checked out per project rules.
 
 ### Stage 5 Codex gate in Swarm mode
-- **Same-repo parallel units** → `team-reviewer` (`pro`) → `team-merger` (`flash`) → one `codex-challenge.sh <feature-base-sha>..HEAD` on the merged feature branch.
+- **Same-repo parallel units** → `team-reviewer` (`inherit`) → `team-merger` (`Gemini Helium (High)`) → one `codex-challenge.sh <feature-base-sha>..HEAD` on the merged feature branch.
 - **Multi-repo or separate product branches** (separate MRs, not merged into each other) → skip `team-merger`; run `codex-challenge.sh <base>..HEAD` + `codex-triage` (and `spec-reviewer` against the plan) **for each touched repo/branch** from that repo's or worktree's directory. P0/P1 findings go to a fresh `fixer` (preferred when a worker's context is heavy) or back to the owning worker if its context is still small.
 
 ## The pipeline
 
 ```
 1. PLAN      (LEAD authors plan artifact; explorer discovers; plan-reviewer validates)
-   → codebase discovery goes to explorer subagents (flash, read-only), which
+   → codebase discovery goes to explorer subagents (Gemini Helium (High), read-only), which
      return summaries; the lead reads no product file itself during planning
      unless the owner's own message in the session names it
    → lead authors the plan artifact (<Artifact Directory Path>/<feature>-plan.md)
      with units, file boundaries, shared contracts, open decisions, per
      feature-workflow's Plan shape block
    → lead launches plan-review.sh (Codex + Claude in parallel, read-only) via
-     background run_command, then invokes plan-triage (flash, read-only) to
+     background run_command, then invokes plan-triage (Gemini Helium (High), read-only) to
      verify and dedupe findings (falling back to plan-reviewer only if both
      CLIs fail), revises the plan artifact for any blocking finding, resolves
      open decisions with one ask_question, then presents the plan artifact with
@@ -107,10 +107,10 @@ Swarm workers do not inherit `agents/*.md` tool allowlists, so every `brief` pos
      each creates a unique branch (parallel/<feature>-<unit>) and commits there
    → multi-repo / multi-branch / cross-service (`Parallel: swarm`): lead prepares any
      needed git worktrees, titles the swarm, and adds named workers per Section 3b
-3. REVIEW    (invoke_subagent: team-reviewer, Model: "pro", Workspace: "inherit")
+3. REVIEW    (invoke_subagent: team-reviewer, Model: "inherit", Workspace: "inherit")
    → adversarially verifies each same-repo unit's branch diff before it lands
      (for separate-MR multi-repo/multi-branch units, skip directly to step 5 per repo)
-4. MERGE     (invoke_subagent: team-merger, Model: "flash", Workspace: "inherit")
+4. MERGE     (invoke_subagent: team-merger, Model: "Gemini Helium (High)", Workspace: "inherit")
    → same-repo units: merges each approved unit branch into the session branch
      (git merge --no-ff), runs build + targeted tests, deletes merged branches,
      reports evidence; lead then kills finished workers via manage_subagents / swarm(kill)
@@ -138,15 +138,15 @@ After approval, the tail (`EXECUTE → REVIEW → MERGE → CODEX`) runs unpromp
 | Role | `invoke_subagent` `Model` | `Workspace` | Rationale |
 |------|---------------------------|-------------|-----------|
 | Orchestrator (lead) | session model | main workspace | coordination, authoring, gates |
-| `plan-triage` | `flash` | `inherit` | verifies & dedupes Codex + Claude `plan-review.sh` outputs; read-only |
+| `plan-triage` | `Gemini Helium (High)` *(fallback `flash`)* | `inherit` | verifies & dedupes Codex + Claude `plan-review.sh` outputs; read-only |
 | `plan-reviewer` | `inherit` | `inherit` | fallback plan validator if both Codex & Claude CLIs are unavailable; read-only |
 | `team-executor` | `inherit` (`pro` only if plan marks unit with a reason) | `share` | writes code in an isolated working copy |
 | `swarm` worker | coordinator's model (unset) or `pro` if plan marks unit with a reason | `share` (single-repo) / `inherit` + repo or worktree (multi-repo) | writes code & coordinates on shared board |
-| `team-reviewer` | `pro` | `inherit` | adversarial bug-hunting on bounded unit diffs |
-| `team-merger` | `flash` | `inherit` | mechanical merge, test verification, branch cleanup |
-| `explorer` | `flash` | `inherit` | fast read-only codebase search |
-| `codex-triage` | `flash` | `inherit` | read-only triage of codex challenge output |
-| `spec-reviewer` | `flash` | `inherit` | read-only plan-vs-diff conformance check |
+| `team-reviewer` | `inherit` | `inherit` | adversarial bug-hunting on bounded unit diffs and Codex mirror cross-review |
+| `team-merger` | `Gemini Helium (High)` *(fallback `flash`)* | `inherit` | mechanical merge, test verification, branch cleanup |
+| `explorer` | `Gemini Helium (High)` *(fallback `flash`)* | `inherit` | fast read-only codebase search |
+| `codex-triage` | `Gemini Helium (High)` *(fallback `flash`)* | `inherit` | read-only triage of codex challenge output |
+| `spec-reviewer` | `Gemini Helium (High)` *(fallback `flash`)* | `inherit` | read-only plan-vs-diff conformance check |
 
 ## Spawn prompt contract (the lead writes these inline)
 

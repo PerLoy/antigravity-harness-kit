@@ -23,7 +23,7 @@ In ad-hoc vibe coding, a long thread fills up with raw file dumps, command logs,
 
 | Path | Purpose |
 |---|---|
-| [`plugins/dev-pipeline/`](./plugins/dev-pipeline) | Core workflow plugin (`v1.3.0`): always-on principles & hard gates (`rules/AGENTS.md`, `rules/todos-backlog.md`), `feature-workflow`, `agent-teams`, `orchestrator`, and `stack-update` skills, `plan-review.sh` / `codex-challenge.sh` / `codex-exec.sh` scripts, `stack-update-check.sh` hook, and 12 specialized subagents. |
+| [`plugins/dev-pipeline/`](./plugins/dev-pipeline) | Core workflow plugin (`v1.3.0`): always-on principles & hard gates (`rules/AGENTS.md`, `rules/todos-backlog.md`), `feature-workflow`, `agent-teams`, `orchestrator`, and `stack-update` skills, `plan-review.sh` / `codex-challenge.sh` / `codex-exec.sh` scripts, `stack-update-check.sh` + `orch-guard.py` (`PreToolUse`) hooks, and 12 specialized subagents. |
 | [`plugins/project-kit/`](./plugins/project-kit) | Interactive project setup (`project-init`), context hygiene rules (`rules/context-hygiene.md`: `00-index.md`, immutable `sources/`, `.prev.md` → `trash/` versioning, no `rm -rf`), and the `live-text` skill for crisp messages to teammates. |
 | [`plugins/claude-diff-review/`](./plugins/claude-diff-review) | Optional dual-model review plugin (`v1.1.0`): pairs Antigravity's built-in Claude Opus with Codex for diff reviews (`dual-challenge.sh` + `dual-triage`) and `--with-claude` plan reviews. Disabled by default (`default: "disabled"`); opt in per project via `project-toggle.sh`. |
 | [`plugins/sound-notifications/`](./plugins/sound-notifications) | macOS attention & sound hooks (`v2.2.0`): native side banners (`AntigravityAlerts.app` / `terminal-notifier`, click activates Antigravity), system sounds (`afplay`), 25s dedup, `PreToolUse` question/plan-name parsing (`ask_question` / `RequestFeedback`), and the `[ORCH] 🧹` compact beacon at `300K`/`400K` tokens. |
@@ -33,17 +33,17 @@ In ad-hoc vibe coding, a long thread fills up with raw file dumps, command logs,
 | Agent | Model Tier | Responsibility |
 |---|---|---|
 | `task-lead` | `inherit` | Autonomous per-task lead under `[ORCH]`: runs `explorer` → plan → `plan-review.sh`, returns `DECISION NEEDED:` with `Plan file:` and ≤4 questions, routes coding to `step-executor` or `codex-executor`, runs mirror cross-review, and reports a compact `SC [DONE]`. |
-| `explorer` | `flash` | Read-only codebase search for files, symbols, call sites, and facts before planning. |
-| `step-executor` | `inherit` *(or `pro`)* | Implements one sequential step of an approved plan directly on the session branch (and any `one-shot` touching > 3 product files). |
-| `codex-executor` | `flash` | *(Optional)* Thin launcher used only when opted into Hybrid mode or requested explicitly: delegates coding (`gpt-6.3-astra` at `medium` routine / `high` complex, or `gpt-6.2-sol`) to headless OpenAI Codex CLI (`codex-exec.sh`) inside the target repo/worktree. |
-| `team-executor` | `inherit` *(or `pro`)* | Implements one independent unit of a parallel fan-out in an isolated workspace (`Workspace: "share"`). |
-| `fixer` | `inherit` *(or `pro`)* | Fixes one review round's findings (`P0`/`P1` plus adjacent `P2`s) test-first (red → green). Escalates to `pro` when a bug mechanism survives a prior fix round. |
-| `plan-triage` | `flash` | Reads raw `plan-review.sh` output (Codex and optional Claude), verifies against the plan & code, and returns a ≤2,500-char summary. |
-| `codex-triage` | `flash` | Reads raw `codex-challenge.sh` output (resolving `repo_root`), verifies each finding against `git show`/`git diff`, and returns a deduped ≤2,000-char verdict. |
-| `dual-triage` | `flash` | Same triage role for dual Codex + Claude diff reviews in `claude-diff-review` (tagged `[both]`, `[codex]`, `[claude]`). |
-| `spec-reviewer` | `flash` | Runs at the final gate to verify the whole diff against the approved plan for missing requirements or scope creep. |
-| `team-reviewer` | `pro` *(or `inherit`)* | Adversarial diff reviewer for parallel `agent-teams` units, **mirror cross-reviewer (`inherit`) for Codex-authored code**, and strict fallback reviewer when Codex CLI is unavailable. |
-| `team-merger` | `flash` | Merges approved unit branches back into the session branch, resolves conflicts, runs build/tests, and cleans up temporary branches. |
+| `explorer` | `Gemini Helium (High)` *(fallback `flash`)* | Read-only codebase search for files, symbols, call sites, and facts before planning. |
+| `step-executor` | `inherit` | Implements one sequential step of an approved plan directly on the session branch (and any `one-shot` touching > 3 product files). |
+| `codex-executor` | `Gemini Helium (Medium)` *(fallback `flash`)* | *(Optional)* Thin launcher used only when opted into Hybrid mode or requested explicitly: delegates coding (`gpt-6.3-astra` at `medium` routine / `high` complex, or `gpt-6.2-sol`) to headless OpenAI Codex CLI (`codex-exec.sh`) inside the target repo/worktree. |
+| `team-executor` | `inherit` | Implements one independent unit of a parallel fan-out in an isolated workspace (`Workspace: "share"`). |
+| `fixer` | `inherit` | Fixes one review round's findings (`P0`/`P1` plus adjacent `P2`s) test-first (red → green). |
+| `plan-triage` | `Gemini Helium (High)` *(fallback `flash`)* | Reads raw `plan-review.sh` output (Codex and optional Claude), verifies against the plan & code, and returns a ≤2,500-char summary. |
+| `codex-triage` | `Gemini Helium (High)` *(fallback `flash`)* | Reads raw `codex-challenge.sh` output (resolving `repo_root`), verifies each finding against `git show`/`git diff`, and returns a deduped ≤2,000-char verdict. |
+| `dual-triage` | `Gemini Helium (High)` *(fallback `flash`)* | Same triage role for dual Codex + Claude diff reviews in `claude-diff-review` (tagged `[both]`, `[codex]`, `[claude]`). |
+| `spec-reviewer` | `Gemini Helium (High)` *(fallback `flash`)* | Runs at the final gate to verify the whole diff against the approved plan for missing requirements or scope creep. |
+| `team-reviewer` | `inherit` | Adversarial diff reviewer for parallel `agent-teams` units, **mirror cross-reviewer (`inherit`) for Codex-authored code**, and strict fallback reviewer when Codex CLI is unavailable. |
+| `team-merger` | `Gemini Helium (High)` *(fallback `flash`)* | Merges approved unit branches back into the session branch, resolves conflicts, runs build/tests, and cleans up temporary branches. |
 | `plan-reviewer` | `inherit` | Fallback plan validator against the actual codebase when both Codex and Claude are unavailable. |
 
 ### 3. Templates, Scripts & Guides
@@ -86,7 +86,8 @@ Before the first edit, the agent states its path in one line (`One-shot` or `Pip
 
 For multi-task project work, pin one **`[ORCH] <Project>`** thread (`dev-pipeline:orchestrator`):
 
-- **Pure dispatcher only (strict whitelist):** `[ORCH]` performs **zero substantive work itself** — neither product code nor non-code tasks (no scripts, Google Docs/briefs, direct `browser` or `explorer` spawns, transcript/log parsing, issue drafting, or Docker/SSH/test probes). Every substantive request goes straight to a dedicated `task-lead`, keeping only compact Summary Cards (`SC`, 1–5 lines) and active `task-lead` IDs in context.
+- **Pure dispatcher only (enforced by `orch-guard.py`):** `[ORCH]` performs **zero substantive work itself** — neither product code nor non-code tasks (no scripts, Google Docs/briefs, direct `browser` or `explorer` spawns, transcript/log parsing, issue drafting, or Docker/SSH/test probes). A `PreToolUse` hook (`plugins/dev-pipeline/hooks/orch-guard.py`) mechanically denies forbidden tool calls in any top-level `[ORCH]` chat (subagents and normal chats are untouched). Every substantive request and domain/ticket/code question goes straight to a dedicated `task-lead`, keeping only compact Summary Cards (`SC`, 1–5 lines) and active `task-lead` IDs in context.
+- **Strict output budget (≤8 lines):** `[ORCH]` replies stay **≤8 lines (target ≤600–800 chars)** — status tables excepted. Detailed ticket breakdowns, teammate message drafts, and review lists are written to files by `task-lead` and surfaced in `[ORCH]` as a 2–4 line summary plus a clickable `file://` link.
 - **Unified live state table (`.agents/orch-state.md`):** always stored at **`.agents/orch-state.md`** at the workspace root (avoids `context/` approval conflicts in wrapper workspaces, and stays untracked via `.git/info/exclude` in single-repo workspaces), hard-capped at **≤60–70 lines** (`Active WAIT/RUN`, `Paused/Queue`, `Last 10 DONE`). Updated in the same turn as task transitions.
 - **Mandatory post-`/compact` reload:** right after `/compact` or a server restart, `[ORCH]`'s first action is re-reading `dev-pipeline:orchestrator` (`SKILL.md`) and `.agents/orch-state.md` (instead of loading a 100 KB `00-index.md` or drifting back into doing tasks directly).
 - **Parallelism & isolation:** max **2–3 concurrent `task-lead`s** (avoids 429 quota stalls). Uses `Workspace: "share"` for single-repo workspaces, `Workspace: "inherit"` + dedicated `git worktree` per sub-repo for wrapper/multi-repo workspaces, and `/swarm` for 3+ cross-branch/service tasks.
@@ -100,9 +101,11 @@ For multi-task project work, pin one **`[ORCH] <Project>`** thread (`dev-pipelin
 
 | `invoke_subagent` Tier | Subagents | Practical Mapping |
 |---|---|---|
-| `flash` | `explorer`, `codex-executor`, `plan-triage`, `codex-triage`, `dual-triage`, `spec-reviewer`, `team-merger`, `browser` | Fast, low-cost tier (Gemini 4 Hydrogen) for search, spec checks, review triage, and launching `codex-exec.sh`. |
-| `inherit` | `task-lead`, `step-executor`, `team-executor`, `fixer`, `plan-reviewer`, `team-reviewer` *(mirror mode)* | Inherits the parent chat's model (e.g., Gemini 4 Neon / Orchestrator). |
-| `pro` | `team-reviewer` *(`agent-teams` / fallback)*, plus escalated `fixer` / complex plan steps | Elevated tier for adversarial diff reviews or stubborn recurring bugs. |
+| `Gemini Helium (High)` *(fallback `flash`)* | `explorer`, `plan-triage`, `codex-triage`, `dual-triage`, `spec-reviewer`, `team-merger`, `browser` | Fast, disciplined tier (Gemini Helium) for search, spec checks, review triage, merging, and browser UI checks. |
+| `Gemini Helium (Medium)` *(fallback `flash`)* | `codex-executor` | Lightweight wrapper tier for launching headless `codex-exec.sh`. |
+| `inherit` | `task-lead`, `step-executor`, `team-executor`, `fixer`, `plan-reviewer`, `team-reviewer` | Inherits the parent chat's flagship model (e.g., Gemini 4 Neon / Orchestrator) for execution, mirror cross-review, and fallback review. |
+
+*(Tip: when running `[ORCH]` under Antigravity's built-in **Orchestrator** model selector, set **Settings → Models → Orchestrator Settings → Executor Model** to **`Gemini Helium (High)`**.)*
 
 - **Option 1 — Antigravity-native (Default):** Antigravity (`Gemini 4 Neon` / `step-executor` / `team-executor`) runs orchestration and code execution (no high-quota Codex subscription required). Codex CLI (`plan-review.sh` / `codex-challenge.sh`, `high` for adversarial review) runs cross-reviews when installed, or built-in `plan-reviewer` / `team-reviewer` runs when Codex is absent.
 - **Option 2 — Optional Hybrid Codex Execution (`codex-executor`):** opt-in during setup (or requested per task) for users with a high-quota OpenAI Codex subscription. `codex-exec.sh` defaults to `gpt-6.3-astra` at `medium` for routine backend/frontend coding and `high` for complex debugging/migrations/refactors (auto-detecting `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex` `0.178+` when present). Antigravity keeps `[ORCH]`, long-context reasoning, planning, `browser` UI verification, and mirror cross-review (`team-reviewer` on `inherit`) of Codex-authored code.

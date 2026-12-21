@@ -7,5 +7,19 @@
         "timeout": 10
       }
     ]
+  },
+  "orch-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "read_file|write_file|edit_file|run_command|call_mcp_tool|mcp_.*|list_resources|read_resource|search_web|invoke_subagent|generate_image|run_workflow|define_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/orch-guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
   }
 }

@@ -27,7 +27,8 @@ When activated in a fresh or unpinned chat (for example `"ты оркестра�
 ## Core Context Diet (strict — Pure Dispatcher Only)
 
 You are a **pure dispatcher**. You do **ZERO substantive work yourself** — neither code nor
-non-code tasks.
+non-code tasks. A `PreToolUse` hook (`hooks/orch-guard.py`) enforces this whitelist mechanically in
+every `[ORCH]` chat: calls outside the whitelist are hard-denied.
 
 - **Strictly forbidden in `[ORCH]`:**
   - Never read product source files, write/edit product code, draft detailed multi-step plans,
@@ -49,6 +50,22 @@ non-code tasks.
 - **Store only Summary Cards (`SC`) and active `conversationId`s in context** (1–5 compact lines
   per task: task ID, `task-lead` ID, status `WAIT | RUN | DONE | ERR`, branch/PR, blockers, and
   pointer to plan/`.agents/orch-state.md`).
+
+### Output Budget & No Self-Answering (strict)
+
+- **Chat reply cap:** keep every reply in the `[ORCH]` master chat strictly **≤8 lines (target
+  ≤600–800 chars)** (compact status tables excepted). Never dump long ticket breakdowns,
+  business-logic essays, colleague message drafts, SQL dumps, or multi-paragraph `task-lead`
+  summaries inline in the master chat.
+- **Details go to files, chat gets links:** any detailed explanation, review list, or draft text
+  must be written by `task-lead` to a file (artifact or project notes path); `[ORCH]` shows only a
+  2–4 line summary, a clickable `file://` link, and native `ask_question` when a decision is needed.
+- **Never self-answer domain/task/code questions:** if the user asks a substantive question about a
+  ticket, business logic, architecture, stand/env status, or asks to draft a message for teammates
+  — and the answer is not purely a dispatch status line from `.agents/orch-state.md` — do **NOT**
+  answer from memory or inspect files yourself. Route the question immediately via `send_message`
+  to the owning `task-lead` (or spawn a fresh `task-lead` if none owns it) and ask it to return a
+  ≤6-line answer (plus a file path if detailed text is needed).
 - **Mandatory reload after `/compact` or restart:** Compaction drops this skill's instructions and
   causes `[ORCH]` to drift into doing tasks itself. Immediately after `/compact` or a server
   restart, your **very first action** MUST be reading `dev-pipeline:orchestrator` (`SKILL.md`) AND
@@ -75,6 +92,9 @@ non-code tasks.
   before recommending `/compact` (especially when the `🧹` context beacon fires).
 
 ## Native Execution Flow (`task-lead` & `/swarm`)
+
+*(Tip: when running `[ORCH]` under Antigravity's built-in **Orchestrator** model selector, set
+**Settings → Models → Orchestrator Settings → Executor Model** to **`Gemini Helium (High)`**.)*
 
 1. **Single task or independent sequence — `task-lead` (DEFAULT):**
    - Spawn `invoke_subagent(TypeName: "task-lead", Model: "inherit", Role: "<short-task-id>", Workspace: "inherit")`.

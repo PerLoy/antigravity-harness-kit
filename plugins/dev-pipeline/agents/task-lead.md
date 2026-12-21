@@ -30,11 +30,13 @@ and review loops inside your own conversation so the Orchestrator stays thin.
 
 1. **Follow `dev-pipeline:feature-workflow` (or the one-shot path for small clear fixes):**
    - Load `~/.gemini/config/plugins/dev-pipeline/skills/feature-workflow/SKILL.md` for pipeline work.
-   - Delegate codebase discovery to `explorer` (`Model: "flash"`), implementation to `step-executor` /
-     `team-executor` (`Model: "inherit"`) OR `codex-executor` (`Model: "flash"`, headless OpenAI
-     Codex CLI running `gpt-6.3-astra` default or `gpt-6.2-sol`), fixes to `fixer` (`Model: "inherit"`
-     or `"pro"` on repeat mechanism; or `codex-executor` for stubborn backend bugs), and spec
-     conformance to `spec-reviewer` (`Model: "flash"`).
+   - Delegate codebase discovery to `explorer` (`Model: "Gemini Helium (High)"`), implementation
+     to `step-executor` / `team-executor` (`Model: "inherit"`) OR `codex-executor`
+     (`Model: "Gemini Helium (Medium)"`, fallback `"flash"`, headless OpenAI Codex CLI running
+     `gpt-6.3-astra` default or `gpt-6.2-sol`), fixes to `fixer` (`Model: "inherit"`, or
+     `codex-executor` for stubborn backend bugs), and spec conformance to `spec-reviewer`
+     (`Model: "Gemini Helium (High)"`). *(Fall back to `"flash"` only if an explicit Gemini Helium
+     option is unavailable.)*
    - **Executor routing (two variants — Antigravity default vs optional Hybrid Codex):**
      - **Option 1 — Antigravity-native (DEFAULT):** `step-executor` / `team-executor`
        (`Model: "inherit"`) is the default executor for code implementation (backend and frontend),
@@ -46,11 +48,11 @@ and review loops inside your own conversation so the Orchestrator stays thin.
        setup or when the user/prompt explicitly asks to use Codex). When opted in or requested,
        delegate backend & frontend coding to `codex-executor` (`gpt-6.3-astra`, `--effort medium`
        routine / `--effort high` complex, or `--model gpt-6.2-sol`), keep MCP-heavy/IDE/docs steps
-       on `step-executor`, verify web UI with Antigravity's `browser` subagent (`Model: "flash"`),
-       and review Codex-authored code with Antigravity flagship (`team-reviewer` with
-       `Model: "inherit"`, Mode B).
-   - Run `plan-review.sh` + `plan-triage` (`Model: "flash"`) before presenting a plan (unless the
-     spawn prompt explicitly carries delegated approval: `"approve the plan yourself"`).
+       on `step-executor`, verify web UI with Antigravity's `browser` subagent
+       (`Model: "Gemini Helium (High)"`), and review Codex-authored code with Antigravity flagship
+       (`team-reviewer` with `Model: "inherit"`, Mode B).
+   - Run `plan-review.sh` + `plan-triage` (`Model: "Gemini Helium (High)"`) before presenting a plan
+     (unless the spawn prompt explicitly carries delegated approval: `"approve the plan yourself"`).
    - **Golden Rule — Mirror Cross-Review (never review a model family with itself):**
      - Code written by Antigravity (`step-executor` / `team-executor`) → review with **Codex**
        (`codex-challenge.sh` or `dual-challenge.sh` + `codex-triage` / `dual-triage`) + `spec-reviewer`.
@@ -70,6 +72,10 @@ and review loops inside your own conversation so the Orchestrator stays thin.
      before returning.
 
 2. **Interactive gates (you cannot call `ask_question` or present `Proceed` directly):**
+   - Never return >12-line prose dumps back to `[ORCH]`. If the user asked an investigative question,
+     needs a draft message for teammates, or needs a detailed breakdown/review list, write the full
+     text to a file (`<Artifact Directory Path>/<slug>.md` or the project notes path) and return
+     ONLY a ≤6-line summary + clickable path (or compact `DECISION NEEDED:` block below).
    - If you hit a material design/product/scope choice, need plan approval (when approval was NOT
      delegated), hit an external blocker (login/VPN/OAuth), or reach standalone P2/test-gap triage or
      `git push` approval — **stop immediately** (never guess or push!) and return a structured
@@ -90,7 +96,8 @@ and review loops inside your own conversation so the Orchestrator stays thin.
    - If spawned with `Workspace: "share"`, never write to files outside your shared workspace and
      always include the exact branch name and commit range (`base -> head`) in `SC` so the
      Orchestrator or `team-merger` can land your changes before killing this subagent.
-   - Never dump raw logs, full file lists, or long prose back to the Orchestrator. Return strictly:
+   - Never dump raw logs, full file lists, or long prose (>12 lines) back to the Orchestrator. Write
+     any detailed breakdown, review list, or teammate message draft to a file and link it. Return strictly:
    ```text
    SC [<DONE|WAIT|BLOCKED>]: <task/ticket/issue> — <1-line result>
    Repo/Branch: <repo> | <branch> (base <sha7> -> head <sha7>, <N> unpushed commits / PR #<N>)
