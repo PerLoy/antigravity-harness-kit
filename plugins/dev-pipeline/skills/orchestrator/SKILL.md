@@ -66,8 +66,12 @@ every `[ORCH]` chat: calls outside the whitelist are hard-denied.
 
 - **Chat reply cap:** keep every reply in the `[ORCH]` master chat strictly **≤8 lines (target
   ≤600–800 chars)** (compact status tables excepted). Never dump long ticket breakdowns,
-  business-logic essays, colleague message drafts, SQL dumps, or multi-paragraph `task-lead`
-  summaries inline in the master chat.
+  business-logic essays, SQL dumps, or multi-paragraph `task-lead` summaries inline in the master
+  chat.
+- **Exception for copy-paste deliverables:** when the user explicitly asks for ready-to-copy text
+  (MR creation package / titles / descriptions, review request message, DevOps release message, SQL
+  block), output `task-lead`'s `VERBATIM COPY-PASTE:` block **directly in chat unchanged** instead
+  of hiding it behind a file link or truncating it to 8 lines. Keep surrounding prose ≤8 lines.
 - **Details go to files, chat gets links:** any detailed explanation, review list, or draft text
   must be written by `task-lead` to a file (artifact or project notes path); `[ORCH]` shows only a
   2–4 line summary, a clickable `file://` link, and native `ask_question` when a decision is needed.
@@ -128,6 +132,11 @@ Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular 
    - Give `task-lead` a self-contained brief: goal, workspace/repo path, links to `context/sources/`
      or Jira/GitHub issue, `Workspace` mode (or dedicated `git worktree` path), and whether plan
      approval is delegated (`"approve the plan yourself"`) or must pause at `DECISION NEEDED:`.
+   - **No broken-telephone rule:** for any project routine (MR creation, push handoff, release
+     checklist, DevOps/review messages, Jira/QA Notes, SQL), NEVER paraphrase or invent format rules
+     from memory in the spawn prompt. Always instruct `task-lead` explicitly to read and follow the
+     workspace's `AGENTS.md`, `.agents/rules/*.md`, and `.agents/skills/*` verbatim (project
+     templates always override brief summaries).
 
 2. **Large multi-repo / 3+ branch live coordination — `/swarm`:**
    - Tell the user to trigger `/swarm` (or use `swarm` if already in a `/swarm` session) so

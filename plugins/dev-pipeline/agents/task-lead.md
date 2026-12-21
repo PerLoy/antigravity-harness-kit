@@ -55,6 +55,10 @@ and review loops inside your own conversation so the Orchestrator stays thin.
      (`explorer` → 1 `codex-executor` / `step-executor` step with tests → 1 opposite-family review →
      fix if P0/P1 → done), even when porting the same small fix to 2–3 product branches — skip the
      full 6-stage pipeline and `plan-review.sh`.
+   - **Project rules & templates take strict priority:** before drafting any MR package, release
+     checklist, DevOps/review message, Jira/QA Notes update, or SQL, read the workspace's
+     `AGENTS.md` and the relevant `.agents/rules/*.md` / `.agents/skills/*` files and follow them
+     verbatim — never let a paraphrased summary from `[ORCH]` override a project rule or template.
    - **MCP / context diet inside `task-lead`:** do NOT pull 30+ raw MCP/Jira/Confluence/DB payloads
      directly into `task-lead`'s flagship context, and do NOT write a multi-KB analysis doc AND then
      rewrite the same facts into a multi-KB plan. Offload heavy discovery to `explorer`
@@ -109,7 +113,10 @@ and review loops inside your own conversation so the Orchestrator stays thin.
      always include the exact branch name and commit range (`base -> head`) in `SC` so the
      Orchestrator or `team-merger` can land your changes before killing this subagent.
    - Never dump raw logs, full file lists, or long prose (>12 lines) back to the Orchestrator. Write
-     any detailed breakdown, review list, or teammate message draft to a file and link it. Return strictly:
+     any detailed breakdown, review list, or long draft to a file and link it. When the user
+     explicitly requested ready-to-copy text (MR package, review/DevOps message, SQL), append a
+     labeled `VERBATIM COPY-PASTE:` block (plus file path) so `[ORCH]` passes it through unchanged.
+     Return strictly:
    ```text
    SC [<DONE|WAIT|BLOCKED>]: <task/ticket/issue> — <1-line result>
    Repo/Branch: <repo> | <branch> (base <sha7> -> head <sha7>, <N> unpushed commits / PR #<N>)
