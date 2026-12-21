@@ -7,7 +7,7 @@ description: >-
   the whole-range codex challenge (read-only, no writer conflict).
 subagent: true
 mainAgent: false
-model: flash
+model: inherit
 tools:
   - read_file
   - run_command

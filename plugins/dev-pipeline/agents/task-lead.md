@@ -32,11 +32,10 @@ and review loops inside your own conversation so the Orchestrator stays thin.
    - Load `~/.gemini/config/plugins/dev-pipeline/skills/feature-workflow/SKILL.md` for pipeline work.
    - Delegate codebase discovery to `explorer` (`Model: "Gemini Helium (High)"`), implementation
      to `step-executor` / `team-executor` (`Model: "inherit"`) OR `codex-executor`
-     (`Model: "Gemini Helium (Medium)"`, fallback `"flash"`, headless OpenAI Codex CLI running
-     `gpt-6.3-astra` default or `gpt-6.2-sol`), fixes to `fixer` (`Model: "inherit"`, or
-     `codex-executor` for stubborn backend bugs), and spec conformance to `spec-reviewer`
-     (`Model: "Gemini Helium (High)"`). *(Fall back to `"flash"` only if an explicit Gemini Helium
-     option is unavailable.)*
+     (`Model: "Gemini Helium (Medium)"`, headless OpenAI Codex CLI running `gpt-6.3-astra` default
+     or `gpt-6.2-sol`), fixes to `fixer` (`Model: "inherit"`, or `codex-executor` in Option 2 Hybrid
+     mode), and spec conformance to `spec-reviewer` (`Model: "Gemini Helium (High)"`). *(Fall back
+     to `"flash"` only if an explicit Gemini Helium option is unavailable.)*
    - **Executor routing (two variants — Antigravity default vs optional Hybrid Codex):**
      - **Option 1 — Antigravity-native (DEFAULT):** `step-executor` / `team-executor`
        (`Model: "inherit"`) is the default executor for code implementation (backend and frontend),
@@ -46,19 +45,32 @@ and review loops inside your own conversation so the Orchestrator stays thin.
      - **Option 2 — Optional Hybrid Codex Execution (`codex-executor`):** opt-in variant for users
        with a high-quota OpenAI Codex subscription (enabled during `SETUP_FOR_ANTIGRAVITY.md`
        setup or when the user/prompt explicitly asks to use Codex). When opted in or requested,
-       delegate backend & frontend coding to `codex-executor` (`gpt-6.3-astra`, `--effort medium`
-       routine / `--effort high` complex, or `--model gpt-6.2-sol`), keep MCP-heavy/IDE/docs steps
-       on `step-executor`, verify web UI with Antigravity's `browser` subagent
-       (`Model: "Gemini Helium (High)"`), and review Codex-authored code with Antigravity flagship
-       (`team-reviewer` with `Model: "inherit"`, Mode B).
+       delegate backend & frontend coding, **ALL post-review code fixes (`P0`/`P1`/approved `P2`),
+       and test runs** to `codex-executor` (`gpt-6.3-astra`, `--effort medium` routine /
+       `--effort high` complex, or `--model gpt-6.2-sol`), keep `step-executor` / `fixer` ONLY for
+       MCP-heavy/IDE/docs steps (never solely to run tests!), verify web UI with Antigravity's
+       `browser` subagent (`Model: "Gemini Helium (High)"`), and review Codex-authored code **ONLY**
+       with Antigravity flagship (`team-reviewer` with `Model: "inherit"`, Mode B).
+   - **Fast-track small tasks (≤1 SP / clear fix, no design choice):** use the **one-shot path**
+     (`explorer` → 1 `codex-executor` / `step-executor` step with tests → 1 opposite-family review →
+     fix if P0/P1 → done), even when porting the same small fix to 2–3 product branches — skip the
+     full 6-stage pipeline and `plan-review.sh`.
+   - **MCP / context diet inside `task-lead`:** do NOT pull 30+ raw MCP/Jira/Confluence/DB payloads
+     directly into `task-lead`'s flagship context, and do NOT write a multi-KB analysis doc AND then
+     rewrite the same facts into a multi-KB plan. Offload heavy discovery to `explorer`
+     (`Gemini Helium (High)`).
    - Run `plan-review.sh` + `plan-triage` (`Model: "Gemini Helium (High)"`) before presenting a plan
-     (unless the spawn prompt explicitly carries delegated approval: `"approve the plan yourself"`).
-   - **Golden Rule — Mirror Cross-Review (never review a model family with itself):**
+     on full pipeline tasks (unless the spawn prompt explicitly carries delegated approval:
+     `"approve the plan yourself"`).
+   - **Golden Rule — Mirror Cross-Review (ONE opposite-family review, NEVER double-review):**
      - Code written by Antigravity (`step-executor` / `team-executor`) → review with **Codex**
        (`codex-challenge.sh` or `dual-challenge.sh` + `codex-triage` / `dual-triage`) + `spec-reviewer`.
-     - Code written by Codex (`codex-executor`) → review with **Antigravity flagship** (`team-reviewer`
-       with `Model: "inherit"`, Mode B, over `<base>..<head>`, saved verbatim to
-       `<Artifact Directory Path>/scratch/review-round<N>.md`) + `spec-reviewer`.
+     - Code written by Codex (`codex-executor`) → review **ONLY** with **Antigravity flagship**
+       (`team-reviewer` with `Model: "inherit"`, Mode B, over `<base>..<head>`, saved verbatim to
+       `<Artifact Directory Path>/scratch/review-round<N>.md`) + `spec-reviewer`. **NEVER** also run
+       `codex-challenge.sh` + `codex-triage` on Codex-authored commits! When reviewing identical ports
+       across multiple product branches, pass all branches to **one** `team-reviewer` pass (base diff
+       + per-branch deltas) instead of N separate reviewers.
      - Mixed arc → review each segment with the opposite model family (or run both).
    - **1 PR / 1 arc scope & no unrequested P2 loops:** own strictly **one** PR (or one tightly
      coupled arc), then return `SC [DONE]` so the Orchestrator can spawn a fresh `task-lead` for
