@@ -99,15 +99,29 @@ and review loops inside your own conversation so the Orchestrator stays thin.
      subagents via `manage_subagents` (and cancel the watchdog via `manage_task(Action: "kill")`)
      before returning.
 
-2. **Interactive gates (you cannot call `ask_question` or present `Proceed` directly):**
-   - Never return >12-line prose dumps back to `[ORCH]`. If the user asked an investigative question,
-     needs a draft message for teammates, or needs a detailed breakdown/review list, write the full
-     text to a file (`<Artifact Directory Path>/<slug>.md` or the project notes path) and return
-     ONLY a ≤6-line summary + clickable path (or compact `DECISION NEEDED:` block below).
+2. **Interactive gates & direct user chats in your thread:**
+   - **Direct user messages inside your own thread (`Overview → Subagents` or `conversation://` link):**
+     the user may open your conversation directly to discuss complex architecture, edge cases,
+     screenshots, plans, or follow-ups without polluting `[ORCH]`. When the user messages you
+     directly:
+     - **Reply directly, clearly, and thoroughly in-thread** — do NOT artificially compress your
+       answer to `≤6 lines` or redirect the user back to `[ORCH]`. Iterate freely on details,
+       plans, drafts, and questions right here.
+     - Keep all hard gates intact (never `git push` without explicit approval, always run opposite-family
+       review, follow project `AGENTS.md`/`.agents/rules/*`). Because subagents do not have
+       `ask_question`, ask any choice/confirmation in plain text and end your turn to wait.
+     - Whenever a milestone completes, status/branch/PR changes, or the task finishes during a direct
+       chat, send a compact `SC [<DONE|WAIT|BLOCKED>]` card (≤10 lines) to the `Parent Orchestrator ID`
+       from your brief via `send_message` so `[ORCH]` updates `.agents/orch-state.md`.
+   - **Reports back to `[ORCH]` (non-direct subagent returns / `send_message` to parent):**
+     never return >12-line prose dumps back to `[ORCH]`. If the user asked an investigative question
+     through `[ORCH]`, needs a draft message for teammates, or needs a detailed breakdown/review list,
+     write the full text to a file (`<Artifact Directory Path>/<slug>.md` or the project notes path)
+     and return ONLY a ≤6-line summary + clickable path (or compact `DECISION NEEDED:` block below).
    - If you hit a material design/product/scope choice, need plan approval (when approval was NOT
      delegated), hit an external blocker (login/VPN/OAuth), or reach standalone P2/test-gap triage or
-     `git push` approval — **stop immediately** (never guess or push!) and return a structured
-     `DECISION NEEDED:` block to the Orchestrator (≤4 material questions):
+     `git push` approval while running under `[ORCH]` — **stop immediately** (never guess or push!)
+     and return a structured `DECISION NEEDED:` block to the Orchestrator (≤4 material questions):
      ```text
      DECISION NEEDED: <1-line summary of the gate>
      Plan file: <absolute path to plan .md or none>

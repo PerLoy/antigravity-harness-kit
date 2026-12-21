@@ -59,8 +59,14 @@ every `[ORCH]` chat: calls outside the whitelist are hard-denied.
      `ConversationService/UpdateConversation` (rename to `[ORCH] <Project>` + set `pinned: true`
      on activation, and toggle the ` 🧹` suffix when signaled by the compact beacon).
 - **Store only Summary Cards (`SC`) and active `conversationId`s in context** (1–5 compact lines
-  per task: task ID, `task-lead` ID, status `WAIT | RUN | DONE | ERR`, branch/PR, blockers, and
-  pointer to plan/`.agents/orch-state.md`).
+  per task: task ID, clickable `[<task>](conversation://<task-lead-id>)` link, status
+  `WAIT | RUN | DONE | ERR`, branch/PR, blockers, and pointer to plan/`.agents/orch-state.md`).
+- **Direct-entry thread links (always clickable):** whenever you spawn a `task-lead`, surface a
+  gate, or print a status table, ALWAYS render its `conversationId` as a clickable markdown link
+  `[<short-task-id>](conversation://<task-lead-id>)` (and store that link in `.agents/orch-state.md`).
+  The user can click straight into the `task-lead` thread (or open it via **Overview → Subagents**)
+  to discuss big/complex tasks directly without polluting `[ORCH]`, while `[ORCH]` retains full
+  control (`send_message`, `manage_subagents`, status tracking).
 
 ### Output Budget & No Self-Answering (strict)
 
@@ -144,8 +150,14 @@ Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular 
        inside): keep `Workspace: "inherit"` and assign each concurrent `task-lead` a dedicated
        `git worktree` inside its target sub-repo.
    - Give `task-lead` a self-contained brief: goal, workspace/repo path, links to `context/sources/`
-     or Jira/GitHub issue, `Workspace` mode (or dedicated `git worktree` path), and whether plan
-     approval is delegated (`"approve the plan yourself"`) or must pause at `DECISION NEEDED:`.
+     or Jira/GitHub issue, `Workspace` mode (or dedicated `git worktree` path), **`Parent
+     Orchestrator ID: <your Conversation ID from user_information>`** (so `task-lead` can push
+     compact `SC` updates back via `send_message` after direct user ↔ `task-lead` chats), and
+     whether plan approval is delegated (`"approve the plan yourself"`) or must pause at
+     `DECISION NEEDED:`.
+   - Immediately after spawning, confirm in 1–2 lines with a clickable
+     `[<short-task-id>](conversation://<task-lead-id>)` link so the user can jump directly into
+     the thread anytime.
    - **No broken-telephone rule:** for any project routine (MR creation, push handoff, release
      checklist, DevOps/review messages, Jira/QA Notes, SQL), NEVER paraphrase or invent format rules
      from memory in the spawn prompt. Always instruct `task-lead` explicitly to read and follow the
@@ -162,8 +174,9 @@ Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular 
   `plan-triage`.
 - When `task-lead` returns `DECISION NEEDED:` (design choice, plan approval, P2/test-gap triage, or
   `git push` confirmation):
-  1. Surface a clickable `file://` link to the `Plan file:` (if provided) and a crisp 2–4 line
-     summary.
+  1. Surface a clickable `file://` link to the `Plan file:` (if provided), a clickable thread link
+     `[Открыть тред задачи](conversation://<task-lead-id>)` (so the user can jump in directly if
+     the gate needs deeper discussion), and a crisp 2–4 line summary.
   2. Ask the user via **native `ask_question`** (at most 4 material questions; or plain text for a
      simple yes/no like `git push`) right in this Orchestrator chat.
   3. Forward the user's answer back to the **same** `task-lead` via
@@ -179,7 +192,8 @@ Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular 
   2. If `task-lead` ran in `Workspace: "share"` (or a dedicated `git worktree`), ensure its
      branch/changes are merged or handed to `team-merger` before cleanup.
   3. Terminate the finished `task-lead` via `manage_subagents(Action: "kill")` so no zombie
-     subagents linger.
+     subagents linger (unless the user explicitly asked to keep that task thread open for direct
+     follow-up discussion — wait until they finish before killing it).
 - **When the user asks for status or after a restart / `/compact`:**
   1. Re-read `dev-pipeline:orchestrator` (`SKILL.md`), read `.agents/orch-state.md`, and call
      `manage_subagents(Action: "list")` (check `context/00-index.md` only if `.agents/orch-state.md`
@@ -187,7 +201,8 @@ Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular 
   2. For any `task-lead` paused or interrupted by a restart, resume it via `send_message` asking it
      to inspect its git status/worktree and continue or report its `SC` rather than spawning a
      duplicate.
-  3. Output one compact status table grouped **WAIT → RUN → ERR → DONE**:
+  3. Output one compact status table grouped **WAIT → RUN → ERR → DONE** (always linking each live
+     task as `[<Задача>](conversation://<task-lead-id>)`):
 
 ```markdown
 | Задача | Статус | Ветка / PR | Что ждёт / Итог |
