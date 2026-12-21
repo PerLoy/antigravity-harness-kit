@@ -23,6 +23,17 @@ When activated in a fresh or unpinned chat (for example `"ты оркестра�
    (unless this chat is already titled `[ORCH] ...` and pinned).
 2. Read/initialize `.agents/orch-state.md` (ensuring `.agents/orch-state.md` is listed in
    `.git/info/exclude` for single-repo workspaces) and check `manage_subagents(Action: "list")`.
+3. **One-time model selector reminder:** in your activation reply, remind the user in 1 line to keep
+   this `[ORCH]` chat on standalone **`Gemini Neon (High)`** (not Antigravity's two-phase
+   `Orchestrator` mode) so `task-lead` and mirror `team-reviewer` stay predictable.
+   - If Antigravity's two-phase `Orchestrator` mode is currently active (indicated by
+     `<plan_execute_protocol>` / `exit_plan_mode` being present in this session), add a **one-time**
+     1–2 line warning: state clearly that the chat was started in two-phase `Orchestrator` mode,
+     recommend switching to standalone `Gemini Neon (High)`, and note that you will **not** remind
+     them again in this chat — but quality and token usage may be unpredictable if left in
+     `Orchestrator` mode.
+   - **Never repeat** this warning on subsequent turns in the same conversation (warn at most once
+     per conversation, even if the user stays in `Orchestrator` mode or switches into it later).
 
 ## Core Context Diet (strict — Pure Dispatcher Only)
 
@@ -93,8 +104,10 @@ every `[ORCH]` chat: calls outside the whitelist are hard-denied.
 
 ## Native Execution Flow (`task-lead` & `/swarm`)
 
-*(Tip: when running `[ORCH]` under Antigravity's built-in **Orchestrator** model selector, set
-**Settings → Models → Orchestrator Settings → Executor Model** to **`Gemini Helium (High)`**.)*
+*(Model selector: use standalone **`Gemini Neon (High)`** for `[ORCH]` chats — two-phase
+`Orchestrator` mode causes `inherit` subagents like `task-lead` and `team-reviewer` to drop to the
+executor model after `exit_plan_mode`. Reserve `Orchestrator` mode with **Settings → Models →
+Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular non-`[ORCH]` threads.)*
 
 1. **Single task or independent sequence — `task-lead` (DEFAULT):**
    - Spawn `invoke_subagent(TypeName: "task-lead", Model: "inherit", Role: "<short-task-id>", Workspace: "inherit")`.
