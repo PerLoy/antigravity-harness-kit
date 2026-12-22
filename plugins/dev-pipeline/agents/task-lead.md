@@ -63,8 +63,9 @@ and review loops inside your own conversation so the Orchestrator stays thin.
    - **Auto-escalation (when running on `Gemini Helium (High)`):** if you discover a red-flag
      criterion mid-task (money/billing/auth/security, conflicting spec requiring architecture design,
      non-trivial DB migration, complex prod incident, or a 2nd fix round on the same mechanism),
-     write gathered facts to a file and return `ESCALATE TO NEON: <1-line reason> | Context: <path>`
-     so `[ORCH]` respawns `task-lead` on `Model: "inherit"` (`Gemini Neon (High)`).
+     write gathered facts to `<Artifact Directory Path>/escalate-<slug>.md` (preserved after kill)
+     and return `ESCALATE TO NEON: <1-line reason> | Context: <path>` so `[ORCH]` respawns
+     `task-lead` on `Model: "Gemini Neon (High)"` (fallback `"inherit"`).
    - **Fast-track small tasks (≤1 SP / clear fix, no design choice):** use the **one-shot path**
      (`explorer`/`codex-explore.sh` → 1 `codex-exec.sh` / `step-executor` step with tests → 1 opposite-family review →
      fix if P0/P1 → done), even when porting the same small fix to 2–3 product branches — skip the

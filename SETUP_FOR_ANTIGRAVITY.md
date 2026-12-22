@@ -112,7 +112,7 @@ Edit only the installed copies under `~/.gemini/config/plugins/` (leave `$KIT_DI
    - **Antigravity-only mode (Codex CLI unavailable or declined):**
      - Update `~/.gemini/config/plugins/dev-pipeline/rules/AGENTS.md` and `~/.gemini/config/plugins/dev-pipeline/skills/feature-workflow/SKILL.md` so the agent does not waste turns hitting `exit 67`:
        - In `rules/AGENTS.md` (`The plan-review gate`): state that Codex CLI is not used on this machine, so plan review goes straight to `plan-reviewer` (`Model: "inherit"`, read-only) — or paired with Claude if `claude-diff-review` is enabled.
-       - In `rules/AGENTS.md` (`The review gate`): state that Codex CLI is not used on this machine, so diff review goes straight to `team-reviewer` (`Model: "inherit"`, read-only) over the same commit range, saving its verdict to `<Artifact Directory Path>/scratch/review-round<N>.md`.
+       - In `rules/AGENTS.md` (`The review gate`): state that Codex CLI is not used on this machine, so diff review goes straight to `team-reviewer` (`Model: "Gemini Neon (High)"`, fallback `"inherit"`, read-only) over the same commit range, saving its verdict to `<Artifact Directory Path>/scratch/review-round<N>.md`.
        - In `skills/feature-workflow/SKILL.md` (stages 3 and 5): add a note at the top of both stages to run the built-in fallback (`plan-reviewer` / `team-reviewer`) directly without calling `plan-review.sh` / `codex-challenge.sh`.
      - Also, if `sound-notifications` was installed on macOS, verify that `/System/Library/Sounds/Funk.aiff`, `Glass.aiff`, `Ping.aiff`, and `Basso.aiff` exist on the machine (adjust to existing `.aiff` files if needed).
 

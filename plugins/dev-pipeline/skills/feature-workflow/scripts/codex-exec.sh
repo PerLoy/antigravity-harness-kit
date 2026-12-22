@@ -134,8 +134,16 @@ rc=$?
 set -e
 
 post_head=$(git -C "$repo" rev-parse HEAD 2>/dev/null || echo "none")
-if git -C "$repo" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  dirty_count=$(git -C "$repo" status --porcelain | wc -l | tr -d ' ')
+if [ "$(git -C "$repo" rev-parse --is-inside-work-tree 2>/dev/null || true)" = "true" ]; then
+  set +e
+  git_status_out=$(git -C "$repo" status --porcelain 2>/dev/null)
+  status_rc=$?
+  set -e
+  if [ "$status_rc" -eq 0 ]; then
+    dirty_count=$(printf '%s' "$git_status_out" | awk 'END { print NR }')
+  else
+    dirty_count="error($status_rc)"
+  fi
 else
   dirty_count="n/a"
 fi

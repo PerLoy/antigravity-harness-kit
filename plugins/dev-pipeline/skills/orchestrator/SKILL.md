@@ -133,7 +133,7 @@ Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular 
        2. **Porting an already-designed/approved feature** to sibling product branches/brands (reference implementation/plan already exists).
        3. **Template-driven ops & deliverables:** release checklists/monitoring, MR copy-paste packages, review/DevOps messages, QA Notes, ticket housekeeping, routine templated SQL.
        4. **Simple code/status lookups & browser QA passes** following an existing scenario.
-     - **Quality safeguard:** even when `task-lead` runs on `Gemini Helium (High)`, codebase discovery, coding/fixes/tests, and spec conformance run on **Codex `gpt-6.3-astra High`** (in Hybrid Codex mode), and mirror code review **ALWAYS** runs on **`team-reviewer` pinned to `Model: "Gemini Neon (High)"`** (never downgraded via `inherit`). If a `Helium High` `task-lead` discovers a red-flag criterion mid-task, it returns `ESCALATE TO NEON: <reason> | Context: <path>` and `[ORCH]` kills the old Helium `task-lead` via `manage_subagents(Action: "kill")`, updates `.agents/orch-state.md`, and respawns `task-lead` on `Model: "inherit"` without redoing gathered facts.
+     - **Quality safeguard:** even when `task-lead` runs on `Gemini Helium (High)`, codebase discovery, coding/fixes/tests, and spec conformance run on **Codex `gpt-6.3-astra High`** (in Hybrid Codex mode), and mirror code review **ALWAYS** runs on **`team-reviewer` pinned to `Model: "Gemini Neon (High)"`** (never downgraded via `inherit`). If a `Helium High` `task-lead` discovers a red-flag criterion mid-task, it writes gathered facts to `<Artifact Directory Path>/escalate-<slug>.md` (preserved after kill) and returns `ESCALATE TO NEON: <reason> | Context: <path>`. `[ORCH]` preserves/lands any `Workspace: "share"` edits/branch first (never kill a dirty `share` workspace before preserving its changes), kills the old Helium `task-lead` via `manage_subagents(Action: "kill")`, updates `.agents/orch-state.md`, and respawns `task-lead` pinned explicitly to `Model: "Gemini Neon (High)"` (fallback `"inherit"`) without redoing gathered facts.
    - Spawn `invoke_subagent(TypeName: "task-lead", Model: "<inherit or Gemini Helium (High)>", Role: "<short-task-id>", Workspace: "inherit")`.
    - **Parallelism cap:** keep **2–3 concurrent `task-lead`s max** to avoid 429 quota stalls.
    - **1 PR / 1 arc = 1 fresh `task-lead` (no immortal leads):** never chain multiple sequential
@@ -193,15 +193,16 @@ Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular 
      branch/changes are merged or handed to `team-merger` before cleanup.
   3. Terminate the finished `task-lead` via `manage_subagents(Action: "kill")` so no zombie
      subagents linger (unless the user explicitly asked to keep that task thread open for direct
-     follow-up discussion — record `keep-open` in `.agents/orch-state.md` so it survives `/compact`
-     or restart, and wait until they finish before killing it).
+     follow-up discussion — keep it listed in `На паузе / Очередь` with `keep-open` instead of
+     `Последние закрытые (до 10)` so it never rolls off and survives `/compact` or restart, then
+     kill and move it to `Последние закрытые` once the user is done).
 - **When the user asks for status or after a restart / `/compact`:**
   1. Re-read `dev-pipeline:orchestrator` (`SKILL.md`), read `.agents/orch-state.md`, and call
      `manage_subagents(Action: "list")` (check `context/00-index.md` only if `.agents/orch-state.md`
      does not exist yet).
-  2. For any `task-lead` paused or interrupted by a restart, resume it via `send_message` asking it
-     to inspect its git status/worktree and continue or report its `SC` rather than spawning a
-     duplicate.
+  2. For any `RUN` `task-lead` paused or interrupted by a restart (excluding `DONE`, `keep-open`,
+     and `WAIT` threads), resume it via `send_message` asking it to inspect its git status/worktree
+     and continue or report its `SC` rather than spawning a duplicate.
   3. Output one compact status table grouped **WAIT → RUN → ERR → DONE** (always linking each live
      task as `[<Задача>](conversation://<task-lead-id>)`):
 

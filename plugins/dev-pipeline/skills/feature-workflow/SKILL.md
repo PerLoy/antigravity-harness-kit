@@ -140,7 +140,7 @@ Scratchpad path: `<Artifact Directory Path>/scratch/`
 
    **Failure paths:**
    - Exit 124 → relaunch once with the same arguments under a different `--out` name (e.g. `-r2` suffix). A second 124 → range is too big: split it (above) or, in a stage-4 per-step round, skip that round and note it in your next status update (stage 5 still covers it).
-   - Exit 67 (binary missing), `codex login status` not logged in, or non-zero after all 3 attempts on outage/auth error → in stage 4, skip that per-step round and note it; in stage 5, either park (report verbatim, optionally schedule a one-shot `schedule` timer if the error names a reset time) or use the `team-reviewer` (`Model: "inherit"`) fallback strictly as specified in global `AGENTS.md`.
+   - Exit 67 (binary missing), `codex login status` not logged in, or non-zero after all 3 attempts on outage/auth error → in stage 4, skip that per-step round and note it; in stage 5, either park (report verbatim, optionally schedule a one-shot `schedule` timer if the error names a reset time) or use the `team-reviewer` (`Model: "Gemini Neon (High)"`, fallback `"inherit"`) fallback strictly as specified in global `AGENTS.md`.
    - Exit 0 in under 60s with no findings text in verdict body (auth or usage limit — triage reports it verbatim) → treat as outage/auth failure above.
    - Exit 66 (pin refused, under 2 GB free space) → stop and report; no unpinned retry while writers are active.
 
