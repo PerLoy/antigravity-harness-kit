@@ -97,7 +97,7 @@ Scratchpad path: `<Artifact Directory Path>/scratch/`
 
    Per-step rounds flag correctness and requirement gaps only — no style, no speculative hardening — and they are bug-catching, not the gate: stage 5's whole-range challenge still decides clean.
 
-   **Model:** follow the global subagent model-tier rule (`inherit` for `step-executor`/`team-executor`/`fixer`/`team-reviewer`, `Gemini Helium (High)` for `explorer`/`plan-triage`/`codex-triage`/`spec-reviewer`/`team-merger`/`browser`, `Gemini Helium (Medium)` for `codex-executor`, falling back to `flash` only if explicit Helium options are unavailable). Fixers always spawn as `fixer`, not `step-executor`.
+   **Model:** follow the global subagent model-tier rule (`Gemini Neon (High)` [fallback `inherit`] for `team-reviewer`, `inherit` for `step-executor`/`team-executor`/`fixer`, `Gemini Helium (High)` for `explorer`/`plan-triage`/`codex-triage`/`spec-reviewer`/`team-merger`/`browser`, `Gemini Helium (Medium)` for `codex-executor`, falling back to `flash` only if explicit Helium options are unavailable). Fixers always spawn as `fixer`, not `step-executor`.
 
    **A returned report's open question is the owner's, not yours to resolve.** When an agent's report asks something, surface that question verbatim at the next gate via `ask_question`, never silently resolved by the master.
 

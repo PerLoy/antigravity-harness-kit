@@ -65,9 +65,13 @@ if [ "$mode" = "explore" ]; then
     exit 64
   fi
 else
-  [ -n "$plan_file" ] && [ -n "$range" ] || { echo "spec-review mode requires --plan and --range" >&2; exit 64; }
+  [ -n "$plan_file" ] || { echo "spec-review mode requires --plan" >&2; exit 64; }
   [ -f "$plan_file" ] && [ -s "$plan_file" ] || { echo "plan file missing or empty: $plan_file" >&2; exit 64; }
   plan_file=$(cd "$(dirname "$plan_file")" && printf '%s/%s' "$PWD" "$(basename "$plan_file")")
+  if [ -z "$range" ] && [ "$(git -C "$repo" rev-parse --is-inside-work-tree 2>/dev/null || true)" = "true" ]; then
+    echo "spec-review mode inside a git repo requires --range (or --range none)" >&2
+    exit 64
+  fi
 fi
 
 repo=$(cd "$repo" && pwd)
@@ -130,21 +134,28 @@ EOF
     fi
   } >"$combined_prompt"
 else
+  if [ -n "$range" ] && [ "$range" != "none" ]; then
+    spec_scope_line="- Inspect \`git diff $range\` in $repo (plus touched files where the diff alone is ambiguous) and compare against the approved plan below."
+    spec_range_label="$range"
+  else
+    spec_scope_line="- Non-git workspace (no commit range): inspect the deliverable files named in the approved plan directly inside $repo and compare them against the approved plan below."
+    spec_range_label="none (non-git workspace)"
+  fi
   {
     cat <<EOF
 [HEADLESS CODEX READ-ONLY SPEC-REVIEW GUARDRAILS]
 - Strictly read-only: NEVER modify files, NEVER create commits, NEVER run mutating commands.
 - Do NOT read files under ~/.claude/, ~/.gemini/, ~/.agents/, or .agents/.
-- Inspect \`git diff $range\` in $repo (plus touched files where the diff alone is ambiguous) and compare against the approved plan below.
+$spec_scope_line
 - Output contract: report gaps only, one line each, \`file:line — summary\`, tagged with:
   - \`[missing-requirement]\` — a plan requirement absent or incomplete in the range;
   - \`[scope-creep]\` — behavior in the range the plan never asked for;
   - \`[wrong-logic]\` — a requirement that appears implemented but does not do what the plan says.
 - No style findings, no refactoring suggestions, no speculative hardening.
-- If the range fully satisfies the plan, return a single line confirming clean conformance.
+- If the implementation fully satisfies the plan, return a single line confirming clean conformance.
 
 --- GIT RANGE ---
-$range
+$spec_range_label
 
 --- BEGIN APPROVED PLAN ---
 EOF
