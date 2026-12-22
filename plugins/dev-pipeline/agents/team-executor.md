@@ -7,7 +7,6 @@ description: >-
   step-executor instead.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - edit_file

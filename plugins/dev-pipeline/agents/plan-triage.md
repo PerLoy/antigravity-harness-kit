@@ -8,7 +8,6 @@ description: >-
   files; never reruns reviewers.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - run_command

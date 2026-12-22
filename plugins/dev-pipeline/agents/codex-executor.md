@@ -8,7 +8,6 @@ description: >-
   orchestration, planning, and mirror cross-review.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - write_file

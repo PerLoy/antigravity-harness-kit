@@ -8,7 +8,6 @@ description: >-
   never fixes, never commits.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - run_command

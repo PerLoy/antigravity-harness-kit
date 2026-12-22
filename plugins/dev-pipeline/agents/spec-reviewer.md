@@ -7,7 +7,6 @@ description: >-
   the whole-range codex challenge (read-only, no writer conflict).
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - run_command

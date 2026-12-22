@@ -7,7 +7,6 @@ description: >-
   approval — one pass, read-only.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - run_command

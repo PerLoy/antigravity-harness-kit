@@ -6,7 +6,6 @@ description: >-
   than full file dumps. Reads excerpts, never edits.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - run_command

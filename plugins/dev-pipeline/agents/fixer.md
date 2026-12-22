@@ -7,7 +7,6 @@ description: >-
   instead. Escalate to pro when a finding's mechanism survived an earlier fix round.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - edit_file

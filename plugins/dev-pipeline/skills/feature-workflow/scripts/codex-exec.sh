@@ -118,6 +118,7 @@ set +e
 "$to" -k 60 "$timeout_sec" "$codex_bin" exec - \
   -C "$repo" \
   --ignore-rules \
+  --skip-git-repo-check \
   -s "$sandbox" \
   --ephemeral \
   -c 'approval_policy="never"' \

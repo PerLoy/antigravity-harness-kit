@@ -7,7 +7,6 @@ description: >-
   DECISION NEEDED, and returns only a compact Summary Card (SC, <=10 lines) to the Orchestrator.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - edit_file
@@ -51,11 +50,16 @@ and review loops inside your own conversation so the Orchestrator stays thin.
          test runs** via direct `codex-exec.sh` (`gpt-6.3-astra`, **`--effort high` default** with
          built-in self-audit / `--effort medium` for trivial edits, avoiding extra `codex-executor`
          wrapper turns; use `codex-executor` only for parallel isolated-workspace fan-outs);
-       - run spec conformance via `codex-explore.sh --mode spec-review` (fallback: Gemini `spec-reviewer`);
+       - run spec conformance via `codex-explore.sh --mode spec-review` (do NOT spawn Gemini `spec-reviewer` unless Codex CLI is unavailable);
        - keep `step-executor` / `fixer` ONLY for MCP-heavy/IDE/docs steps (never solely to run tests!),
-         verify web UI with Antigravity's `browser` subagent (`Model: "Gemini Helium (High)"`), and
-         review Codex-authored code **ONLY** with Antigravity flagship (`team-reviewer` pinned to
+         and review Codex-authored code **ONLY** with Antigravity flagship (`team-reviewer` pinned to
          **`Model: "Gemini Neon (High)"`**, fallback `"inherit"`).
+   - **Web UI / Playwright QA diet (no debug loops in `task-lead`):** Antigravity's built-in
+     `browser` subagent is NOT invocable from inside `task-lead`. For Playwright UI checks, have
+     your executor (`codex-exec.sh` or `step-executor`) write/update the script (Codex never
+     launches Chrome inside Seatbelt), run it from `task-lead` once per round (delegate script
+     fixes rather than looping 5–10× `edit_file` + `node -e` turns in `task-lead`), and read at
+     most **1–2 final PNG screenshots** via `read_file` (never intermediate screenshots).
    - **Auto-escalation (when running on `Gemini Helium (High)`):** if you discover a red-flag
      criterion mid-task (money/billing/auth/security, conflicting spec requiring architecture design,
      non-trivial DB migration, complex prod incident, or a 2nd fix round on the same mechanism),

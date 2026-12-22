@@ -6,7 +6,6 @@ description: >-
   delegated execution; concurrent units in a parallel fan-out go to team-executor instead.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - edit_file

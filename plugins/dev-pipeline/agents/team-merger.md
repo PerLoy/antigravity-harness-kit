@@ -7,7 +7,6 @@ description: >-
   deletes merged temporary branches, and reports machine-checkable proof back to the lead.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - edit_file

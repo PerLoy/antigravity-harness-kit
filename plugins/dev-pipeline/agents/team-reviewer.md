@@ -7,7 +7,6 @@ description: >-
   failed outage attempts). Read-only, never edits.
 subagent: true
 mainAgent: false
-model: inherit
 tools:
   - read_file
   - run_command
