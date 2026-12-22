@@ -96,7 +96,7 @@ trap 'rm -f "$combined_prompt"' EXIT
 - Do NOT read or modify files under ~/.claude/, ~/.gemini/, ~/.agents/, or .agents/.
 - Stay strictly within the scope of the task below: write the minimum surgical code needed, no unrequested refactoring of adjacent code, and clean up imports/variables made unused by your change.
 - Run the targeted build/tests named in the task (or relevant tests for touched files) and report exact executed/skipped/failed counts.
-- Before writing your final message, run `git diff` on your edits and self-audit once against every acceptance criterion, edge case, error path, and unused import/variable so cross-review passes cleanly on Round 1.
+- Before writing your final message, run `git diff` on your edits (or directly inspect touched files when outside a git repo) and self-audit once against every acceptance criterion, edge case, error path, and unused import/variable so cross-review passes cleanly on Round 1.
 - NEVER launch Google Chrome, Chromium, `chrome-headless-shell`, Playwright, Puppeteer, Safari, or local listening HTTP/dev servers (e.g. `vite`, `next dev`, `node http.createServer`) inside this sandbox — macOS Seatbelt blocks WindowServer/Mach ports and listening sockets, causing Chrome to crash with SIGABRT/SIGTRAP (spamming macOS crash dialogs) and servers to fail with EPERM. Run build, typecheck, lint, and non-browser unit tests only; live UI/browser verification is handled externally by Antigravity's `browser` subagent after you finish.
 - Do NOT run `git add`, `git commit`, `git push`, or any mutating git command (`.git/` is read-only under `workspace-write` sandbox; the outer `codex-executor` will inspect your diff and commit locally). Leave clean working-tree edits only.
 - NEVER run `git push`, NEVER open PRs/MRs, and NEVER run destructive git operations (`reset --hard`, `push --force`, `clean -fd`, deleting branches).
@@ -134,7 +134,11 @@ rc=$?
 set -e
 
 post_head=$(git -C "$repo" rev-parse HEAD 2>/dev/null || echo "none")
-dirty_count=$( (git -C "$repo" status --porcelain 2>/dev/null || true) | wc -l | tr -d ' ')
+if git -C "$repo" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  dirty_count=$(git -C "$repo" status --porcelain | wc -l | tr -d ' ')
+else
+  dirty_count="n/a"
+fi
 
 printf 'CODEX_EXEC_EXIT=%s\n' "$rc"
 printf 'CODEX_BIN=%s\n' "$codex_bin"

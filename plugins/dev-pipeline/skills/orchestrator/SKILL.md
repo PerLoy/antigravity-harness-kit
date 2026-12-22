@@ -133,12 +133,12 @@ Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular 
        2. **Porting an already-designed/approved feature** to sibling product branches/brands (reference implementation/plan already exists).
        3. **Template-driven ops & deliverables:** release checklists/monitoring, MR copy-paste packages, review/DevOps messages, QA Notes, ticket housekeeping, routine templated SQL.
        4. **Simple code/status lookups & browser QA passes** following an existing scenario.
-     - **Quality safeguard:** even when `task-lead` runs on `Gemini Helium (High)`, codebase discovery, coding/fixes/tests, and spec conformance run on **Codex `gpt-6.3-astra High`** (in Hybrid Codex mode), and mirror code review **ALWAYS** runs on **`team-reviewer` pinned to `Model: "Gemini Neon (High)"`** (never downgraded via `inherit`). If a `Helium High` `task-lead` discovers a red-flag criterion mid-task, it returns `ESCALATE TO NEON: <reason> | Context: <path>` and `[ORCH]` respawns `task-lead` on `Model: "inherit"` without redoing gathered facts.
+     - **Quality safeguard:** even when `task-lead` runs on `Gemini Helium (High)`, codebase discovery, coding/fixes/tests, and spec conformance run on **Codex `gpt-6.3-astra High`** (in Hybrid Codex mode), and mirror code review **ALWAYS** runs on **`team-reviewer` pinned to `Model: "Gemini Neon (High)"`** (never downgraded via `inherit`). If a `Helium High` `task-lead` discovers a red-flag criterion mid-task, it returns `ESCALATE TO NEON: <reason> | Context: <path>` and `[ORCH]` kills the old Helium `task-lead` via `manage_subagents(Action: "kill")`, updates `.agents/orch-state.md`, and respawns `task-lead` on `Model: "inherit"` without redoing gathered facts.
    - Spawn `invoke_subagent(TypeName: "task-lead", Model: "<inherit or Gemini Helium (High)>", Role: "<short-task-id>", Workspace: "inherit")`.
    - **Parallelism cap:** keep **2–3 concurrent `task-lead`s max** to avoid 429 quota stalls.
    - **1 PR / 1 arc = 1 fresh `task-lead` (no immortal leads):** never chain multiple sequential
      PRs or arcs through one `task-lead` (leads past `200K–300K` context slow down and waste
-     flagship quota). Once one PR/arc lands and returns `SC [DONE]`, kill that `task-lead` and
+     flagship quota). Once one PR/arc lands and returns `SC [DONE]`, kill that `task-lead` (unless marked `keep-open` in `.agents/orch-state.md` per Completion below) and
      spawn a fresh `task-lead` for the next PR/arc.
    - **No parallel hub-file collisions:** never run two concurrent `task-lead`s that modify the
      same large hub file (e.g. a shared UI monolith) or sequential DB migration chain — queue the
@@ -193,7 +193,8 @@ Orchestrator Settings → Executor Model = `Gemini Helium (High)`** for regular 
      branch/changes are merged or handed to `team-merger` before cleanup.
   3. Terminate the finished `task-lead` via `manage_subagents(Action: "kill")` so no zombie
      subagents linger (unless the user explicitly asked to keep that task thread open for direct
-     follow-up discussion — wait until they finish before killing it).
+     follow-up discussion — record `keep-open` in `.agents/orch-state.md` so it survives `/compact`
+     or restart, and wait until they finish before killing it).
 - **When the user asks for status or after a restart / `/compact`:**
   1. Re-read `dev-pipeline:orchestrator` (`SKILL.md`), read `.agents/orch-state.md`, and call
      `manage_subagents(Action: "list")` (check `context/00-index.md` only if `.agents/orch-state.md`

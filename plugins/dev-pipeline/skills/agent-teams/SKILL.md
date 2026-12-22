@@ -107,7 +107,7 @@ Swarm workers do not inherit `agents/*.md` tool allowlists, so every `brief` pos
      each creates a unique branch (parallel/<feature>-<unit>) and commits there
    → multi-repo / multi-branch / cross-service (`Parallel: swarm`): lead prepares any
      needed git worktrees, titles the swarm, and adds named workers per Section 3b
-3. REVIEW    (invoke_subagent: team-reviewer, Model: "inherit", Workspace: "inherit")
+3. REVIEW    (invoke_subagent: team-reviewer, Model: "Gemini Neon (High)" [fallback "inherit"], Workspace: "inherit")
    → adversarially verifies each same-repo unit's branch diff before it lands
      (for separate-MR multi-repo/multi-branch units, skip directly to step 5 per repo)
 4. MERGE     (invoke_subagent: team-merger, Model: "Gemini Helium (High)", Workspace: "inherit")
