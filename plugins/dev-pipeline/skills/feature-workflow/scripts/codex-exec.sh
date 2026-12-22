@@ -134,7 +134,7 @@ rc=$?
 set -e
 
 post_head=$(git -C "$repo" rev-parse HEAD 2>/dev/null || echo "none")
-dirty_count=$(git -C "$repo" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+dirty_count=$( (git -C "$repo" status --porcelain 2>/dev/null || true) | wc -l | tr -d ' ')
 
 printf 'CODEX_EXEC_EXIT=%s\n' "$rc"
 printf 'CODEX_BIN=%s\n' "$codex_bin"
